@@ -13,8 +13,8 @@ export default function FeatureCard({ title, description, icon }: FeatureCardPro
     const x = useMotionValue(0);
     const y = useMotionValue(0);
 
-    const mouseX = useSpring(x, { stiffness: 500, damping: 100 });
-    const mouseY = useSpring(y, { stiffness: 500, damping: 100 });
+    const mouseXSpring = useSpring(x, { stiffness: 500, damping: 100 });
+    const mouseYSpring = useSpring(y, { stiffness: 500, damping: 100 });
 
     function onMouseMove({ currentTarget, clientX, clientY }: React.MouseEvent) {
         const { left, top, width, height } = currentTarget.getBoundingClientRect();
@@ -27,16 +27,27 @@ export default function FeatureCard({ title, description, icon }: FeatureCardPro
         y.set(0);
     }
 
-    const rotateX = useTransform(mouseY, [-100, 100], [5, -5]);
-    const rotateY = useTransform(mouseX, [-100, 100], [-5, 5]);
+    const rotateX = useTransform(mouseYSpring, [-100, 100], [5, -5]);
+    const rotateY = useTransform(mouseXSpring, [-100, 100], [-5, 5]);
 
     return (
         <motion.div
             style={{ rotateX, rotateY, transformStyle: "preserve-3d" }}
             onMouseMove={onMouseMove}
             onMouseLeave={onMouseLeave}
-            className="relative group h-full"
+            className="relative group h-full rounded-2xl"
         >
+            {/* Spotlight Glow */}
+            <motion.div
+                className="absolute -inset-px rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none"
+                style={{
+                    background: useTransform(
+                        [mouseXSpring, mouseYSpring],
+                        ([latestX, latestY]: any[]) => `radial-gradient(600px circle at ${latestX + 150}px ${latestY + 150}px, rgba(99, 102, 241, 0.4), transparent 40%)`
+                    )
+                }}
+            />
+
             <div className="absolute inset-0 bg-gradient-to-br from-indigo-500/10 to-purple-500/10 rounded-2xl blur-xl opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
             <div className="relative h-full p-8 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-sm overflow-hidden transition-colors group-hover:bg-white/10">
                 <div className="mb-4 text-indigo-400 p-3 bg-indigo-500/10 rounded-lg w-fit">

@@ -43,12 +43,19 @@ export default function HeroSection() {
                 </p>
 
                 <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
-                    <MagneticButton className="bg-white text-black hover:bg-gray-200 border-transparent">
-                        Start a Pilot
+                    <MagneticButton
+                        disabled
+                        className="bg-white/50 text-white/50 cursor-not-allowed border-transparent hover:bg-white/50"
+                    >
+                        Contact Us
                     </MagneticButton>
-                    <MagneticButton className="bg-transparent hover:bg-white/5">
-                        View Services <ArrowRight className="ml-2 w-4 h-4" />
-                    </MagneticButton>
+                    <a href="/services">
+                        <MagneticButton className="bg-transparent hover:bg-white/5">
+                            <span className="flex items-center gap-2">
+                                View Services <ArrowRight className="w-4 h-4" />
+                            </span>
+                        </MagneticButton>
+                    </a>
                 </div>
             </motion.div>
         </section >
