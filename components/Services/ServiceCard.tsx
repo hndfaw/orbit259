@@ -43,7 +43,7 @@ export default function ServiceCard({ title, description, icon, features, index 
             transition={{ duration: 0.5, delay: index * 0.1 }}
             onMouseMove={onMouseMove}
             onMouseLeave={onMouseLeave}
-            className="group relative rounded-3xl bg-white/5 border border-white/10 hover:bg-white/10 transition-colors overflow-hidden h-full"
+            className="group relative rounded-3xl bg-[#030305]/90 border border-white/10 hover:bg-[#030305]/80 transition-colors overflow-hidden h-full"
         >
             {/* Spotlight Glow */}
             <motion.div

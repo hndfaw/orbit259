@@ -56,13 +56,13 @@ export default function FeatureCard({ title, description, icon }: FeatureCardPro
                         ? "radial-gradient(600px circle at 50% 50%, rgba(99, 102, 241, 0.15), transparent 40%)"
                         : useTransform(
                             [mouseXSpring, mouseYSpring],
-                            ([latestX, latestY]: any[]) => `radial-gradient(600px circle at ${latestX + 150}px ${latestY + 150}px, rgba(99, 102, 241, 0.4), transparent 40%)`
+                            ([latestX, latestY]: any[]) => `radial-gradient(600px circle at ${latestX + 150}px ${latestY + 150}px, rgba(99, 102, 241, 0.3), transparent 40%)`
                         )
                 }}
             />
 
             <div className="absolute inset-0 bg-gradient-to-br from-indigo-500/10 to-purple-500/10 rounded-2xl blur-xl opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
-            <div className="relative h-full p-8 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-sm overflow-hidden transition-colors group-hover:bg-white/10">
+            <div className="relative h-full p-8 rounded-2xl bg-[#030305]/90 border border-white/10 backdrop-blur-sm overflow-hidden transition-colors group-hover:bg-[#030305]/80">
                 <div className="mb-4 text-indigo-400 p-3 bg-indigo-500/10 rounded-lg w-fit">
                     {icon}
                 </div>
