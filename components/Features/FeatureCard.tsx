@@ -1,7 +1,7 @@
 'use client';
 
 import { motion, useMotionValue, useSpring, useTransform } from 'framer-motion';
-import { ReactNode } from 'react';
+import { ReactNode, useState, useEffect } from 'react';
 
 interface FeatureCardProps {
     title: string;
@@ -16,7 +16,14 @@ export default function FeatureCard({ title, description, icon }: FeatureCardPro
     const mouseXSpring = useSpring(x, { stiffness: 500, damping: 100 });
     const mouseYSpring = useSpring(y, { stiffness: 500, damping: 100 });
 
+    const [isTouch, setIsTouch] = useState(false);
+
+    useEffect(() => {
+        setIsTouch(window.matchMedia('(hover: none)').matches);
+    }, []);
+
     function onMouseMove({ currentTarget, clientX, clientY }: React.MouseEvent) {
+        if (isTouch) return;
         const { left, top, width, height } = currentTarget.getBoundingClientRect();
         x.set(clientX - left - width / 2);
         y.set(clientY - top - height / 2);
@@ -32,19 +39,25 @@ export default function FeatureCard({ title, description, icon }: FeatureCardPro
 
     return (
         <motion.div
-            style={{ rotateX, rotateY, transformStyle: "preserve-3d" }}
+            style={{
+                rotateX: isTouch ? 0 : rotateX,
+                rotateY: isTouch ? 0 : rotateY,
+                transformStyle: "preserve-3d"
+            }}
             onMouseMove={onMouseMove}
             onMouseLeave={onMouseLeave}
             className="relative group h-full rounded-2xl"
         >
             {/* Spotlight Glow */}
             <motion.div
-                className="absolute -inset-px rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none"
+                className={`absolute -inset-px rounded-2xl transition-opacity duration-500 pointer-events-none ${isTouch ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'}`}
                 style={{
-                    background: useTransform(
-                        [mouseXSpring, mouseYSpring],
-                        ([latestX, latestY]: any[]) => `radial-gradient(600px circle at ${latestX + 150}px ${latestY + 150}px, rgba(99, 102, 241, 0.4), transparent 40%)`
-                    )
+                    background: isTouch
+                        ? "radial-gradient(600px circle at 50% 50%, rgba(99, 102, 241, 0.15), transparent 40%)"
+                        : useTransform(
+                            [mouseXSpring, mouseYSpring],
+                            ([latestX, latestY]: any[]) => `radial-gradient(600px circle at ${latestX + 150}px ${latestY + 150}px, rgba(99, 102, 241, 0.4), transparent 40%)`
+                        )
                 }}
             />
 

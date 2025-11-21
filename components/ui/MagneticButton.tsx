@@ -20,6 +20,9 @@ export default function MagneticButton({
     const [position, setPosition] = useState({ x: 0, y: 0 });
 
     const handleMouseMove = (e: React.MouseEvent<HTMLButtonElement>) => {
+        // Disable magnetic effect on touch devices or small screens
+        if (window.matchMedia('(hover: none)').matches) return;
+
         const { clientX, clientY } = e;
         const { left, top, width, height } = ref.current!.getBoundingClientRect();
         const x = clientX - (left + width / 2);
