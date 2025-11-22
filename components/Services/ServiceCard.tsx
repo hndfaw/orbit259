@@ -24,6 +24,12 @@ export default function ServiceCard({ title, description, icon, features, index 
         setIsTouch(window.matchMedia('(hover: none)').matches);
     }, []);
 
+    // Always call useTransform (hooks must not be conditional)
+    const backgroundTransform = useTransform(
+        [mouseXSpring, mouseYSpring],
+        ([latestX, latestY]: any[]) => `radial-gradient(600px circle at ${latestX}px ${latestY}px, rgba(99, 102, 241, 0.3), transparent 40%)`
+    );
+
     function onMouseMove({ currentTarget, clientX, clientY }: React.MouseEvent) {
         if (isTouch) return;
         const { left, top } = currentTarget.getBoundingClientRect();
@@ -51,10 +57,7 @@ export default function ServiceCard({ title, description, icon, features, index 
                 style={{
                     background: isTouch
                         ? "radial-gradient(600px circle at 50% 50%, rgba(99, 102, 241, 0.15), transparent 40%)"
-                        : useTransform(
-                            [mouseXSpring, mouseYSpring],
-                            ([latestX, latestY]: any[]) => `radial-gradient(600px circle at ${latestX}px ${latestY}px, rgba(99, 102, 241, 0.3), transparent 40%)`
-                        )
+                        : backgroundTransform
                 }}
             />
 

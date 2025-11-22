@@ -22,6 +22,12 @@ export default function FeatureCard({ title, description, icon }: FeatureCardPro
         setIsTouch(window.matchMedia('(hover: none)').matches);
     }, []);
 
+    // Always call useTransform (hooks must not be conditional)
+    const backgroundTransform = useTransform(
+        [mouseXSpring, mouseYSpring],
+        ([latestX, latestY]: any[]) => `radial-gradient(600px circle at ${latestX + 150}px ${latestY + 150}px, rgba(99, 102, 241, 0.3), transparent 40%)`
+    );
+
     function onMouseMove({ currentTarget, clientX, clientY }: React.MouseEvent) {
         if (isTouch) return;
         const { left, top, width, height } = currentTarget.getBoundingClientRect();
@@ -54,10 +60,7 @@ export default function FeatureCard({ title, description, icon }: FeatureCardPro
                 style={{
                     background: isTouch
                         ? "radial-gradient(600px circle at 50% 50%, rgba(99, 102, 241, 0.15), transparent 40%)"
-                        : useTransform(
-                            [mouseXSpring, mouseYSpring],
-                            ([latestX, latestY]: any[]) => `radial-gradient(600px circle at ${latestX + 150}px ${latestY + 150}px, rgba(99, 102, 241, 0.3), transparent 40%)`
-                        )
+                        : backgroundTransform
                 }}
             />
 
