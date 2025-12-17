@@ -3,7 +3,8 @@
 import React from "react";
 import Link from "next/link";
 import { Inter } from "next/font/google";
-import { ArrowRight, TrendingUp } from "lucide-react";
+import { ArrowRight, TrendingUp, ArrowLeft } from "lucide-react";
+import MagneticButton from "@/components/ui/MagneticButton";
 
 const inter = Inter({ subsets: ["latin"] });
 
@@ -12,27 +13,19 @@ export default function FinanceLandingPage() {
         <div
             className={`${inter.className} min-h-screen bg-[#0F172A] text-[#E2E8F0] selection:bg-[#3B82F6] selection:text-white`}
         >
-            {/* Header */}
-            <header className="fixed top-0 w-full bg-[#0B1120]/90 backdrop-blur-md border-b border-slate-800 z-50">
-                <div className="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 bg-[#3B82F6] rounded-lg flex items-center justify-center text-white font-bold text-xl shadow-lg shadow-blue-500/20">
-                            <TrendingUp className="w-6 h-6" />
-                        </div>
-                        <div>
-                            <h1 className="text-xl font-bold tracking-tight text-white">
-                                Orbit259 <span className="text-[#3B82F6]">Finance</span>
-                            </h1>
-                            <p className="text-[10px] uppercase tracking-widest text-slate-400">
-                                Market Intelligence
-                            </p>
-                        </div>
-                    </div>
-                </div>
-            </header>
+            {/* Header / Back Button */}
+            <div className="max-w-7xl mx-auto px-6 pt-10">
+                <Link href="/" className="inline-block mb-8">
+                    <MagneticButton className="bg-white/5 border-white/10 hover:bg-white/10 px-6 py-3">
+                        <span className="flex items-center gap-2 text-sm text-white">
+                            <ArrowLeft className="w-4 h-4" /> Back to Orbit
+                        </span>
+                    </MagneticButton>
+                </Link>
+            </div>
 
             {/* Main Content */}
-            <main className="max-w-7xl mx-auto px-6 pt-32 pb-24">
+            <main className="max-w-7xl mx-auto px-6 pb-24">
                 <div className="max-w-3xl mb-16">
                     <h2 className="text-4xl font-black text-white leading-tight mb-4">
                         Financial <span className="text-[#3B82F6]">Deep Dives</span>
