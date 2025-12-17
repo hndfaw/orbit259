@@ -17,7 +17,17 @@ import {
 import { Line } from "react-chartjs-2";
 import "chartjs-adapter-date-fns";
 import { Inter } from "next/font/google";
-import { Layers, BookOpen, Crosshair, Info, Zap } from "lucide-react";
+import {
+    Layers,
+    BookOpen,
+    Crosshair,
+    Info,
+    Zap,
+    TrendingUp,
+    Search,
+    ArrowUpRight,
+    Calendar,
+} from "lucide-react";
 
 // Register ChartJS components
 ChartJS.register(
@@ -36,13 +46,28 @@ ChartJS.register(
 const inter = Inter({ subsets: ["latin"] });
 
 // Types
+interface PriceEvent {
+    date: string;
+    price: string;
+    trend: string; // or 'catalyst' depending on column name
+    event: string;
+}
+
 interface StockData {
+    rank: number;
     ticker: string;
     name: string;
     sector: string;
     returnVal: string;
+    catalyst: string; // For the summary table
+    corporateProfile: string;
     narrative: string;
-    signals: string[];
+    priceActionTracker: PriceEvent[];
+    trackerColumns: string[]; // ["Month", "Price", "Trend", "Event"]
+    theFind: {
+        signal: string;
+        entry: string;
+    };
     chartData: {
         x: string;
         y: number;
@@ -54,241 +79,400 @@ interface StockData {
 // Data
 const stocks: StockData[] = [
     {
+        rank: 1,
         ticker: "SNDK",
         name: "SanDisk Corporation",
-        sector: "Hardware / Storage",
-        returnVal: "+457%",
+        sector: "Technology / Storage",
+        returnVal: "~479%",
+        catalyst: "Spin-off valuation reset; AI Flash supercycle.",
+        corporateProfile:
+            "SanDisk Corporation re-emerged as an independent, publicly traded entity in February 2025, following its spin-off from Western Digital. The company is a global leader in flash memory solutions (NAND), powering everything from consumer electronics to the high-performance Solid State Drives (SSDs) used in AI data centers.",
         narrative:
-            "SanDisk re-emerged as an independent entity in Feb 2025. The stock was driven by a 'triple tailwind': a valuation reset post-spin, a massive AI-driven demand for high-speed SSDs, and eventual S&P 500 inclusion.",
-        signals: [
-            "<strong>Feb 24:</strong> Spin-off 'Orphan' entry. Forced selling created a non-fundamental bottom.",
-            "<strong>Sept 4:</strong> 10% Price Hike confirmed 'Supercycle' pricing power.",
+            "SanDisk experienced a 'triple tailwind' that forced a repricing of the asset: Spin-Off Valuation Reset (initially traded at a discount), AI Storage Demand (massive SSD upgrades for data centers), and S&P 500 Inclusion (triggering massive buying from index funds).",
+        trackerColumns: ["Month", "Avg. Price", "Trend", "Key Event / Catalyst"],
+        priceActionTracker: [
+            {
+                date: "Feb '25",
+                price: "~$36.00",
+                trend: "Base",
+                event: "Spin-off debut; initial 'orphan' selling pressure.",
+            },
+            {
+                date: "May '25",
+                price: "~$45.00",
+                trend: "Accumulation",
+                event: "Market begins to recognize AI SSD demand.",
+            },
+            {
+                date: "Aug '25",
+                price: "~$115.00",
+                trend: "Breakout",
+                event: "Reports of tight inventory; first price hikes.",
+            },
+            {
+                date: "Nov '25",
+                price: "~$220.00",
+                trend: "Surge",
+                event: "S&P 500 inclusion announced; 50% contract price hike.",
+            },
+            {
+                date: "Dec '25",
+                price: "~$240.00",
+                trend: "Peak",
+                event: "Institutional FOMO buying.",
+            },
         ],
+        theFind: {
+            signal:
+                "The Stock traded flat/down as Western Digital shareholders sold the new shares they didn't want (Feb-Apr 2025).",
+            entry:
+                "Buying during the consolidation period ($36-$45 range) before the first major price hike announcement in September.",
+        },
         chartData: [
-            { x: "2025-01-15", y: 48, signal: null },
-            {
-                x: "2025-02-24",
-                y: 36,
-                signal: "Spin-off Bottom",
-                narrative:
-                    "Forced selling from WDC holders creates artificial floor at $36.",
-            },
-            { x: "2025-04-10", y: 42, signal: null },
-            { x: "2025-06-15", y: 75, signal: null },
-            {
-                x: "2025-09-04",
-                y: 115,
-                signal: "Price Hike",
-                narrative:
-                    "Public 10% price hike confirms supply is stripped. Margins expand.",
-            },
-            {
-                x: "2025-11-24",
-                y: 210,
-                signal: "S&P 500 Add",
-                narrative:
-                    "Index inclusion announcement triggers mandated buying gap-up.",
-            },
+            { x: "2025-02-01", y: 36, signal: "Spin-off Debut", narrative: "Orphan selling pressure creates floor." },
+            { x: "2025-05-15", y: 45, signal: null },
+            { x: "2025-08-15", y: 115, signal: "Breakout", narrative: "Tight inventory & price hikes reported." },
+            { x: "2025-11-15", y: 220, signal: "S&P 500 Add", narrative: "Index inclusion triggers gap up." },
             { x: "2025-12-31", y: 240, signal: null },
         ],
     },
     {
+        rank: 2,
         ticker: "WDC",
         name: "Western Digital",
-        sector: "Hardware / Storage",
-        returnVal: "+280%",
+        sector: "Technology / Storage",
+        returnVal: "~285%",
+        catalyst: "Conglomerate breakup; HDD pricing power.",
+        corporateProfile:
+            "Post-spin-off, Western Digital is a pure-play Hard Disk Drive (HDD) manufacturer. They control roughly half of the global market for mass-capacity drives used by cloud hyperscalers (Google, Amazon, Microsoft).",
         narrative:
-            "Post-spin, WDC became a pure-play HDD manufacturer. The 'AI Data Lake' thesis drove demand for mass storage, re-rating the stock from a low cyclical multiple to an infrastructure essential.",
-        signals: [
-            "<strong>Feb 13:</strong> Valuation Arbitrage. Trading at 4x EBITDA vs peers at 10x.",
-            "<strong>Oct 6:</strong> Morgan Stanley 'Top Pick' upgrade on AI demand.",
+            "The market realized that spinning off the capital-intensive Flash business left WDC as a high-free-cash-flow machine. Simultaneously, AI training created a need for massive 'data lakes' stored on cheap HDDs, driving pricing power. In December, the company joined the Nasdaq-100.",
+        trackerColumns: ["Quarter", "Price Range", "Valuation Theme", ""],
+        priceActionTracker: [
+            {
+                date: "Q1 2025",
+                price: "$50 - $60",
+                trend: "Conglomerate Discount",
+                event: "(Pre-spin valuation)",
+            },
+            {
+                date: "Q2 2025",
+                price: "$80 - $100",
+                trend: "Value Discovery",
+                event: "(Pure-play HDD thesis forms)",
+            },
+            {
+                date: "Q3 2025",
+                price: "$120 - $140",
+                trend: "Cyclical Turn",
+                event: "(Inventory shortages emerge)",
+            },
+            {
+                date: "Q4 2025",
+                price: "$160 - $187",
+                trend: "Growth Multiple",
+                event: "(Nasdaq-100 inclusion)",
+            },
         ],
+        theFind: {
+            signal:
+                "Immediate value disparity (Feb 2025). Analysts noted the standalone HDD business was trading at ~4x EBITDA, while peer Seagate traded at ~10x.",
+            entry: "Buying WDC immediately upon the completion of the SanDisk spin-off.",
+        },
         chartData: [
-            { x: "2025-01-10", y: 45, signal: null },
-            {
-                x: "2025-02-13",
-                y: 52,
-                signal: "Arbitrage Open",
-                narrative:
-                    "Post-spin clarity reveals massive valuation discount vs Seagate.",
-            },
-            { x: "2025-05-20", y: 78, signal: null },
-            {
-                x: "2025-10-06",
-                y: 135,
-                signal: "Analyst Pivot",
-                narrative:
-                    "Upgrade to 'Overweight' citing unprecedented AI data lake demand.",
-            },
-            {
-                x: "2025-12-12",
-                y: 175,
-                signal: "Nasdaq-100",
-                narrative:
-                    "Inclusion validates shift from legacy tech to AI infrastructure.",
-            },
-            { x: "2025-12-31", y: 198, signal: null },
+            { x: "2025-02-01", y: 55, signal: "Spin Complete", narrative: "Trading at 4x EBITDA vs Peers 10x." },
+            { x: "2025-05-15", y: 90, signal: null },
+            { x: "2025-08-15", y: 130, signal: "Shortages", narrative: "Inventory shortages drive pricing." },
+            { x: "2025-12-15", y: 180, signal: "Nasdaq-100", narrative: "Inclusion validates growth multiple." },
+            { x: "2025-12-31", y: 187, signal: null },
         ],
     },
     {
-        ticker: "HOOD",
-        name: "Robinhood Markets",
-        sector: "Fintech",
-        returnVal: "+233%",
-        narrative:
-            "HOOD shed its meme status by hitting GAAP profitability and launching 'Prediction Markets'—a monopoly on event contracts (elections) that competitors couldn't touch.",
-        signals: [
-            "<strong>Aug 15:</strong> Product Launch (Prediction Markets). created a new asset class.",
-            "<strong>Sept 5:</strong> S&P 500 Inclusion confirmed institutional grade status.",
-        ],
-        chartData: [
-            { x: "2025-01-01", y: 18, signal: null },
-            {
-                x: "2025-05-08",
-                y: 25,
-                signal: "Crypto Pivot",
-                narrative: "Expansion into EU Crypto diversifies revenue base.",
-            },
-            {
-                x: "2025-08-15",
-                y: 55,
-                signal: "Product Launch",
-                narrative:
-                    "Prediction Markets go live. Millions of contracts traded in Week 1.",
-            },
-            {
-                x: "2025-09-05",
-                y: 80,
-                signal: "Institutionalizing",
-                narrative: "S&P 500 inclusion forces active managers to buy.",
-            },
-            { x: "2025-12-31", y: 105, signal: null },
-        ],
-    },
-    {
+        rank: 3,
         ticker: "STX",
         name: "Seagate Technology",
-        sector: "Hardware / Storage",
-        returnVal: "+217%",
+        sector: "Technology / Storage",
+        returnVal: "~232%",
+        catalyst: "HAMR technology adoption; Cloud replacement cycle.",
+        corporateProfile:
+            "Seagate is the primary competitor to WDC. In 2025, they aggressively rolled out HAMR (Heat-Assisted Magnetic Recording) drives, which allow for significantly higher storage density (30TB+ per drive) than competitors.",
         narrative:
-            "Seagate led with HAMR technology, enabling 30TB+ drives. This coincided with a 4-year cloud hardware replacement cycle, creating a 'double peak' of demand.",
-        signals: [
-            "<strong>Apr 16:</strong> Golden Cross (Technical).",
-            "<strong>Oct 22:</strong> 'Sold Out' confirmation for HAMR drives.",
+            "Data centers ran out of physical space. They couldn't build new facilities fast enough, so they had to replace old drives with denser ones. Seagate was the only supplier with volume HAMR shipments, giving them a temporary monopoly on density.",
+        trackerColumns: ["Date", "Price Approx.", "Catalyst", ""],
+        priceActionTracker: [
+            {
+                date: "Jan '25",
+                price: "~$85.00",
+                trend: "Cloud inventory destocking ends.",
+                event: "",
+            },
+            {
+                date: "Apr '25",
+                price: "~$120.00",
+                trend: "Golden Cross: 50-day MA crosses 200-day MA.",
+                event: "",
+            },
+            {
+                date: "July '25",
+                price: "~$180.00",
+                trend: "Volume shipments of HAMR 30TB drives confirmed.",
+                event: "",
+            },
+            {
+                date: "Oct '25",
+                price: "~$240.00",
+                trend: "Earnings beat driven by hyperscaler demand.",
+                event: "",
+            },
+            {
+                date: "Dec '25",
+                price: "~$285.00",
+                trend: "All-time highs on 2026 guidance.",
+                event: "",
+            },
         ],
+        theFind: {
+            signal:
+                "The 'Inventory Bottom' (Q1 2025). Cloud providers signaled their inventory levels had dropped to critical lows.",
+            entry:
+                "Buying when inventory turnover metrics peaked and the technical 'Golden Cross' occurred in April.",
+        },
         chartData: [
-            { x: "2025-01-01", y: 85, signal: null },
-            {
-                x: "2025-04-16",
-                y: 110,
-                signal: "Golden Cross",
-                narrative:
-                    "Price reclaims 200-day MA while inventory hits critical lows.",
-            },
-            { x: "2025-07-15", y: 140, signal: null },
-            {
-                x: "2025-10-22",
-                y: 200,
-                signal: "Sold Out",
-                narrative: "Management confirms 30TB+ drives sold out through 2026.",
-            },
-            { x: "2025-12-31", y: 280, signal: null },
+            { x: "2025-01-15", y: 85, signal: null },
+            { x: "2025-04-10", y: 120, signal: "Golden Cross", narrative: "Technical breakout coupled with inventory bottom." },
+            { x: "2025-07-15", y: 180, signal: "HAMR Scale", narrative: "30TB+ drives shipping in volume." },
+            { x: "2025-10-20", y: 240, signal: null },
+            { x: "2025-12-31", y: 285, signal: null },
         ],
     },
     {
-        ticker: "WBD",
-        name: "Warner Bros. Discovery",
-        sector: "Media",
-        returnVal: "+181%",
+        rank: 4,
+        ticker: "HOOD",
+        name: "Robinhood Markets",
+        sector: "Financials",
+        returnVal: "~222%",
+        catalyst: "Prediction Markets launch; Profitability.",
+        corporateProfile:
+            "Robinhood shed its 'meme stock' reputation in 2025 by reaching GAAP profitability and launching Prediction Markets, which allow users to trade contracts on election and event outcomes.",
         narrative:
-            "A deep value play that turned into a bidding war. Trading at ~$7, it was undervalued relative to its library. In December, Netflix and Paramount engaged in a tender war.",
-        signals: [
-            "<strong>July 18:</strong> Strategic Review. CEO admits structure isn't working.",
-            "<strong>Dec 5:</strong> Netflix Bid ($27.75).",
+            "The launch of prediction markets in August was a massive hit, generating a new, high-margin revenue stream. This, combined with S&P 500 inclusion in September, forced institutional investors to buy the stock.",
+        trackerColumns: ["Month", "Stock Price", "Product/Event", ""],
+        priceActionTracker: [
+            {
+                date: "Jan '25",
+                price: "~$35.00",
+                trend: "GAAP Profitability confirmed.",
+                event: "",
+            },
+            {
+                date: "Jun '25",
+                price: "~$50.00",
+                trend: "Gold Card rollout accelerates.",
+                event: "",
+            },
+            {
+                date: "Aug '25",
+                price: "~$65.00",
+                trend: "Launch: Prediction Markets (Election Trading).",
+                event: "",
+            },
+            {
+                date: "Sept '25",
+                price: "~$85.00",
+                trend: "Event: S&P 500 Inclusion.",
+                event: "",
+            },
+            {
+                date: "Nov '25",
+                price: "~$125.00",
+                trend: "Election trading volume peaks (2B+ contracts).",
+                event: "",
+            },
         ],
+        theFind: {
+            signal:
+                "Product Launch Announcement (August 2025). The introduction of prediction markets differentiated them from competitors.",
+            entry:
+                "Buying the 'News' of the product launch in August ($55 range) to catch the pre-election trading frenzy.",
+        },
         chartData: [
-            { x: "2025-01-01", y: 11, signal: null },
-            {
-                x: "2025-07-18",
-                y: 7.5,
-                signal: "Deep Value Floor",
-                narrative:
-                    "CEO puts 'For Sale' sign up. Stock creates hard floor at $7.",
-            },
-            { x: "2025-11-01", y: 9.0, signal: null },
-            {
-                x: "2025-12-05",
-                y: 27.75,
-                signal: "Bidding War",
-                narrative:
-                    "Netflix bid validates 'Sum of Parts' thesis. Price triples overnight.",
-            },
-            { x: "2025-12-31", y: 30.5, signal: null },
+            { x: "2025-01-15", y: 35, signal: "Profitability", narrative: "GAAP Profitability Confirmed." },
+            { x: "2025-06-15", y: 50, signal: null },
+            { x: "2025-08-15", y: 65, signal: "Launch", narrative: "Prediction Markets launch. New asset class created." },
+            { x: "2025-09-15", y: 85, signal: "S&P 500", narrative: "Inclusion forces institutional buying." },
+            { x: "2025-11-15", y: 125, signal: "Volume Peak", narrative: "Election trading hits 2B+ contracts." },
+            { x: "2025-12-31", y: 130, signal: null },
         ],
     },
     {
+        rank: 5,
         ticker: "MU",
         name: "Micron Technology",
-        sector: "Semiconductors",
-        returnVal: "+178%",
+        sector: "Technology / Semis",
+        returnVal: "~177%",
+        catalyst: "HBM shortage; 'Sold Out' guidance.",
+        corporateProfile:
+            "Micron manufactures memory chips (DRAM). They became critical to the AI stack by producing High Bandwidth Memory (HBM) that sits next to NVIDIA GPUs.",
         narrative:
-            "Driven by the shortage of High Bandwidth Memory (HBM) for NVIDIA GPUs. Management confirmed in March they were 'sold out' through 2026.",
-        signals: [
-            "<strong>Mar 20:</strong> 'Sold Out' Guidance on Earnings Call.",
-            "<strong>Sept 23:</strong> Margin Expansion via HBM mix shift.",
+            "In March 2025, management announced they were 'sold out' of HBM capacity for 2025 and most of 2026. This scarcity guaranteed revenue and allowed for massive margin expansion.",
+        trackerColumns: ["Event", "Date", "Stock Reaction", "Price Level"],
+        priceActionTracker: [
+            {
+                date: "Dec '24",
+                price: "~$85",
+                trend: "Neutral",
+                event: "Q1 Earnings",
+            },
+            {
+                date: "Mar '25",
+                price: "~$115",
+                trend: "Gap Up (+15%)",
+                event: "'Sold Out' Call",
+            },
+            {
+                date: "June '25",
+                price: "~$140",
+                trend: "Continuation",
+                event: "Price Hikes",
+            },
+            {
+                date: "Sept '25",
+                price: "~$170",
+                trend: "Breakout",
+                event: "HBM3E Volume",
+            },
+            {
+                date: "Dec '25",
+                price: "~$235",
+                trend: "Highs",
+                event: "Year End",
+            },
         ],
+        theFind: {
+            signal:
+                "The 'Sold Out' Guidance (March 2025). In commodity cycles, when a company sells out capacity for 18 months, pricing leverage shifts entirely to them.",
+            entry: "Buying the earnings gap up in March.",
+        },
         chartData: [
-            { x: "2025-01-01", y: 85, signal: null },
-            {
-                x: "2025-03-20",
-                y: 115,
-                signal: "Golden Warning",
-                narrative:
-                    "Explicitly 'Sold Out' for 18 months. Guarantees pricing power.",
-            },
-            { x: "2025-06-01", y: 130, signal: null },
-            {
-                x: "2025-09-23",
-                y: 155,
-                signal: "Margin Breakout",
-                narrative: "High-margin HBM chips become dominant revenue source.",
-            },
-            { x: "2025-12-31", y: 165, signal: null },
+            { x: "2024-12-15", y: 85, signal: null },
+            { x: "2025-03-15", y: 115, signal: "Sold Out", narrative: "Capacity sold out for 18 months. Pricing power guaranteed." },
+            { x: "2025-06-15", y: 140, signal: null },
+            { x: "2025-09-15", y: 170, signal: "HBM3E", narrative: "High volume shipments of HBM3E." },
+            { x: "2025-12-31", y: 235, signal: null },
         ],
     },
     {
-        ticker: "PLTR",
-        name: "Palantir",
-        sector: "Software / AI",
-        returnVal: "+144%",
+        rank: 6,
+        ticker: "WBD",
+        name: "Warner Bros. Discovery",
+        sector: "Communication",
+        returnVal: "~171%",
+        catalyst: "M&A bidding war (Netflix vs. Paramount).",
+        corporateProfile:
+            "A media giant owning HBO, Warner Bros. Studios, and CNN. Deeply undervalued for most of the year due to debt load.",
         narrative:
-            "Proved it could scale beyond government work. US Commercial revenue grew 54% YoY in Q3 via its 'Bootcamp' sales model.",
-        signals: [
-            "<strong>Feb 4:</strong> Commercial Revenue acceleration.",
-            "<strong>May 6:</strong> The 'Bear Trap' Dip.",
+            "The stock was dead money until the bidding war began. In December 2025, Netflix bid $27.75 for the studios/streaming assets. Days later, Paramount launched a hostile all-cash tender for the whole company at $30.00.",
+        trackerColumns: ["Period", "Avg. Price", "Activity", ""],
+        priceActionTracker: [
+            {
+                date: "Jan - Jun",
+                price: "$10 - $12",
+                trend: "Downtrend / Stagnation.",
+                event: "",
+            },
+            {
+                date: "July",
+                price: "~$7.50",
+                trend: "Low Point: 'Strategic Review' announced.",
+                event: "",
+            },
+            {
+                date: "Aug - Nov",
+                price: "$8 - $10",
+                trend: "Speculation builds.",
+                event: "",
+            },
+            {
+                date: "Dec 5",
+                price: "$26.00",
+                trend: "Spike: Netflix Bid Announced.",
+                event: "",
+            },
+            {
+                date: "Dec 8",
+                price: "$29.50",
+                trend: "Spike: Paramount Hostile Tender.",
+                event: "",
+            },
         ],
+        theFind: {
+            signal:
+                "'Everything is on the table' (July 2025). CEO David Zaslav signaled a willingness to break up the company when the stock was at $7.",
+            entry: "Deep Value purchase at <6x EBITDA.",
+        },
         chartData: [
-            { x: "2025-01-01", y: 90, signal: null },
+            { x: "2025-01-15", y: 11, signal: null },
+            { x: "2025-07-15", y: 7.5, signal: "Strategic Review", narrative: "CEO puts everything on the table. Floor established." },
+            { x: "2025-11-15", y: 9, signal: null },
+            { x: "2025-12-05", y: 26, signal: "Netflix Bid", narrative: "Netflix bids $27.75 for assets." },
+            { x: "2025-12-08", y: 29.5, signal: "Paramount Bid", narrative: "Hostile tender offer at $30.00." },
+            { x: "2025-12-31", y: 30, signal: null },
+        ],
+    },
+    {
+        rank: 7,
+        ticker: "NEM",
+        name: "Newmont Corporation",
+        sector: "Materials / Mining",
+        returnVal: "~164%",
+        catalyst: "Gold price rally; Flight to safety.",
+        corporateProfile:
+            "Newmont is the world's largest gold mining company. As a miner, Newmont offers 'operational leverage'—its profits expand faster than the metal price when gold rises above production costs.",
+        narrative:
+            "Gold prices shattered records in 2025 due to geopolitical instability. Newmont acted as a leveraged play on this trend.",
+        trackerColumns: ["Quarter", "Gold Price", "NEM Stock", "Leverage Effect"],
+        priceActionTracker: [
             {
-                x: "2025-02-04",
-                y: 115,
-                signal: "Growth Acceleration",
-                narrative:
-                    "Q4 Earnings show Commercial revs growing 2x faster than Gov.",
+                date: "Q1 '25",
+                price: "$2,100",
+                trend: "~$35",
+                event: "Flat",
             },
             {
-                x: "2025-05-06",
-                y: 110,
-                signal: "Bear Trap",
-                narrative: "Post-earnings dip bought aggressively by institutions.",
+                date: "Q2 '25",
+                price: "$2,400",
+                trend: "~$52",
+                event: "Breakout",
             },
-            { x: "2025-08-01", y: 160, signal: null },
-            { x: "2025-12-31", y: 220, signal: null },
+            {
+                date: "Q3 '25",
+                price: "$2,650",
+                trend: "~$75",
+                event: "Acceleration",
+            },
+            {
+                date: "Q4 '25",
+                price: "$3,000+",
+                trend: "~$98",
+                event: "Peak Profitability",
+            },
+        ],
+        theFind: {
+            signal:
+                "The Golden Cross (April 2025). NEM stock crossed above its 200-day moving average as gold prices broke $2,400.",
+            entry: "Buying the technical breakout in April.",
+        },
+        chartData: [
+            { x: "2025-01-15", y: 35, signal: null },
+            { x: "2025-04-15", y: 52, signal: "Golden Cross", narrative: "Stock crosses 200DMA as Gold breaks $2,400." },
+            { x: "2025-08-15", y: 75, signal: null },
+            { x: "2025-12-15", y: 98, signal: "Peak", narrative: "Gold > $3,000 oz. Leverage effect maximizes margins." },
+            { x: "2025-12-31", y: 102, signal: null },
         ],
     },
 ];
 
-export default function FinancePage() {
+export default function MarketAlphaReport() {
     return (
         <div
             className={`${inter.className} min-h-screen bg-[#0F172A] text-[#E2E8F0] selection:bg-[#3B82F6] selection:text-white`}
@@ -309,42 +493,86 @@ export default function FinancePage() {
                             </p>
                         </div>
                     </div>
-                    <div className="hidden md:flex items-center gap-6 text-xs font-semibold uppercase tracking-wide text-slate-500">
-                        <div className="flex items-center gap-2">
-                            <span className="w-3 h-3 rounded-full bg-[#F59E0B]"></span>{" "}
-                            Prediction Point
-                        </div>
-                        <div className="flex items-center gap-2">
-                            <span className="w-3 h-3 rounded-full bg-[#3B82F6]"></span> Price
-                            Action
-                        </div>
-                    </div>
+
                 </div>
             </header>
 
             {/* Main Content */}
             <main className="max-w-7xl mx-auto px-6 pt-32 pb-24 space-y-24">
-                {/* Intro */}
-                <section className="text-center max-w-3xl mx-auto space-y-6 animate-fade-in-up">
-                    <h2 className="text-4xl md:text-5xl font-black text-white leading-tight">
-                        Anatomy of the{" "}
-                        <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#3B82F6] to-[#10B981]">
-                            Explosion
-                        </span>
-                    </h2>
-                    <p className="text-lg text-slate-400">
-                        We analyzed the top 7 performing stocks of 2025 to pinpoint the
-                        exact dates and signals where the breakout became predictable.
-                        <span className="text-[#F59E0B] font-bold block mt-2">
-                            Hover over the orange dots on the charts to see the "Find" logic.
-                        </span>
-                    </p>
+                {/* Executive Summary & Intro */}
+                <section className="space-y-12 animate-fade-in-up">
+                    <div className="text-center max-w-4xl mx-auto space-y-6">
+                        <h2 className="text-4xl md:text-5xl lg:text-6xl font-black text-white leading-tight">
+                            Anatomy of the <br />
+                            <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#3B82F6] to-[#10B981]">
+                                S&P 500's Top Performers
+                            </span>
+                        </h2>
+                        <p className="text-lg md:text-xl text-slate-400 font-light px-4">
+                            A Retrospective Analysis of Structural Dislocations and Secular Trends
+                        </p>
+                        <div className="inline-flex items-center justify-center gap-2 text-xs md:text-sm text-[#F59E0B] font-bold uppercase tracking-widest bg-[#F59E0B]/10 py-2 px-4 rounded-full whitespace-nowrap">
+                            <Calendar className="w-4 h-4" /> December 16, 2025
+                        </div>
+                    </div>
+
+
+                    <div className="bg-[#1E293B] p-6 md:p-12 rounded-3xl border border-slate-700/50 shadow-2xl relative overflow-hidden">
+                        <div className="absolute top-0 right-0 p-4 md:p-8 opacity-5">
+                            <TrendingUp className="w-32 h-32 md:w-64 md:h-64 text-white" />
+                        </div>
+                        <div className="relative z-10 max-w-3xl">
+                            <h3 className="text-xl md:text-2xl font-bold text-white mb-6 flex items-center gap-3">
+                                <span className="w-1 h-8 bg-[#3B82F6] rounded-full shrink-0"></span>
+                                Executive Summary: The Year of Structure and Infrastructure
+                            </h3>
+                            <div className="space-y-6 text-slate-300 text-base md:text-lg leading-relaxed">
+                                <p>
+                                    The equity landscape of 2025 was defined not merely by the continuation of the artificial intelligence (AI) secular bull market, but by its broadening into the physical and structural infrastructure required to sustain it.
+                                </p>
+                                <p>
+                                    While 2023 and 2024 were characterized by the meteoric rise of chip designers and hyperscalers, 2025 became the year of the <strong className="text-white">"enablers"</strong>—the companies providing the essential storage, memory, and financial rails for the next generation of the digital economy.
+                                </p>
+                                <p>
+                                    The S&P 500’s performance was idiosyncratic, driven by special situations: corporate breakups, strategic mergers, and cyclical inflections. The top performers were companies that underwent significant structural transformations or found themselves at the precise intersection of supply scarcity and insatiable demand.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Rank Table */}
+                    <div className="overflow-x-auto rounded-2xl border border-slate-800 shadow-xl">
+                        <table className="w-full text-left border-collapse">
+                            <thead>
+                                <tr className="bg-[#0B1120] text-slate-400 text-xs uppercase tracking-widest">
+                                    <th className="p-4 border-b border-slate-800">Rank</th>
+                                    <th className="p-4 border-b border-slate-800">Company</th>
+                                    <th className="p-4 border-b border-slate-800">Ticker</th>
+                                    <th className="p-4 border-b border-slate-800">Sector</th>
+                                    <th className="p-4 border-b border-slate-800">Primary Catalyst</th>
+                                    <th className="p-4 border-b border-slate-800 text-right">Est. Return</th>
+                                </tr>
+                            </thead>
+                            <tbody className="bg-[#1E293B]/50 text-sm font-medium text-slate-300">
+                                {stocks.map((s) => (
+                                    <tr key={s.ticker} className="hover:bg-slate-800/50 transition-colors border-b border-slate-800 last:border-0 group">
+                                        <td className="p-4 text-white font-bold group-hover:text-[#3B82F6] transition-colors">{s.rank}</td>
+                                        <td className="p-4 text-white font-bold">{s.name}</td>
+                                        <td className="p-4 text-[#3B82F6] font-mono">{s.ticker}</td>
+                                        <td className="p-4 text-slate-400">{s.sector}</td>
+                                        <td className="p-4 text-slate-400">{s.catalyst}</td>
+                                        <td className="p-4 text-right text-[#10B981] font-bold">{s.returnVal}</td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
                 </section>
 
                 {/* Stock Container */}
                 <div id="stock-feed" className="space-y-32">
-                    {stocks.map((stock, index) => (
-                        <StockCard key={stock.ticker} stock={stock} index={index} />
+                    {stocks.map((stock) => (
+                        <StockCard key={stock.ticker} stock={stock} />
                     ))}
                 </div>
             </main>
@@ -368,11 +596,11 @@ export default function FinancePage() {
           animation: fadeInUp 0.6s ease-out forwards;
         }
       `}</style>
-        </div>
+        </div >
     );
 }
 
-function StockCard({ stock, index }: { stock: StockData; index: number }) {
+function StockCard({ stock }: { stock: StockData }) {
     // Chart Logic
     const data = {
         datasets: [
@@ -391,7 +619,7 @@ function StockCard({ stock, index }: { stock: StockData; index: number }) {
                 fill: true,
                 tension: 0.4,
                 pointRadius: (ctx: ScriptableContext<"line">) =>
-                    // @ts-ignore - raw type inference issue
+                    // @ts-ignore
                     ctx.raw?.signal ? 8 : 0,
                 pointHoverRadius: (ctx: ScriptableContext<"line">) =>
                     // @ts-ignore
@@ -465,12 +693,12 @@ function StockCard({ stock, index }: { stock: StockData; index: number }) {
     };
 
     return (
-        <article className="group animate-fade-in-up">
+        <article className="group animate-fade-in-up scroll-mt-32" id={stock.ticker.toLowerCase()}>
             {/* Title Bar */}
             <div className="flex flex-col md:flex-row md:items-end justify-between mb-8 border-b border-slate-800 pb-4">
                 <div className="flex items-center gap-4">
                     <h3 className="text-6xl font-black text-white opacity-10 group-hover:opacity-20 transition-opacity select-none">
-                        0{index + 1}
+                        0{stock.rank}
                     </h3>
                     <div>
                         <div className="flex items-center gap-3">
@@ -486,7 +714,7 @@ function StockCard({ stock, index }: { stock: StockData; index: number }) {
                 </div>
                 <div className="text-right mt-4 md:mt-0">
                     <div className="text-xs text-slate-500 uppercase font-bold tracking-widest mb-1">
-                        Total Return
+                        2025 Return
                     </div>
                     <div className="text-3xl font-bold text-[#10B981]">
                         {stock.returnVal}
@@ -494,64 +722,105 @@ function StockCard({ stock, index }: { stock: StockData; index: number }) {
                 </div>
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
-                {/* Left: Narrative & Signals */}
-                <div className="space-y-8">
-                    <div className="bg-[#1E293B] p-8 rounded-2xl border border-slate-700/50 shadow-xl">
-                        <h4 className="text-sm font-bold text-slate-400 uppercase tracking-widest mb-4 flex items-center gap-2">
-                            <BookOpen className="w-4 h-4" /> The Narrative
-                        </h4>
-                        <p className="text-slate-300 leading-relaxed text-lg">
-                            {stock.narrative}
-                        </p>
-                    </div>
+            <div className="space-y-12">
 
-                    <div>
-                        <h4 className="text-sm font-bold text-slate-400 uppercase tracking-widest mb-4 flex items-center gap-2">
-                            <Crosshair className="w-4 h-4 text-[#F59E0B]" /> The Entry Signals
-                        </h4>
-                        <ul className="space-y-4">
-                            {stock.signals.map((sig, i) => (
-                                <li
-                                    key={i}
-                                    className="flex items-start gap-3 text-slate-300 bg-slate-800/50 p-3 rounded-lg border border-slate-700"
-                                >
-                                    <Zap className="w-4 h-4 text-[#F59E0B] mt-1 shrink-0" />
-                                    <span
-                                        className="text-sm"
-                                        dangerouslySetInnerHTML={{ __html: sig }}
-                                    />
-                                </li>
-                            ))}
-                        </ul>
-                    </div>
-                </div>
-
-                {/* Right: Chart & Timeline */}
-                <div className="relative bg-slate-900/50 p-6 rounded-2xl border border-slate-800 h-[400px]">
-                    <div className="flex justify-between items-center mb-6">
-                        <h4 className="text-sm font-bold text-slate-300 uppercase tracking-widest">
-                            Price Trajectory & Signal Points
-                        </h4>
-                        <div className="flex gap-2 text-[10px] font-bold uppercase">
-                            <span className="px-2 py-1 bg-[#F59E0B]/20 text-[#F59E0B] rounded">
-                                Signal Event
-                            </span>
+                {/* Narrative Section */}
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                    <div className="lg:col-span-2 space-y-6">
+                        <div>
+                            <h4 className="text-xs font-bold text-slate-500 uppercase tracking-widest mb-3 flex items-center gap-2">
+                                Corporate Profile
+                            </h4>
+                            <p className="text-slate-300 leading-relaxed text-base border-l-2 border-slate-700 pl-4">
+                                {stock.corporateProfile}
+                            </p>
+                        </div>
+                        <div>
+                            <h4 className="text-xs font-bold text-slate-500 uppercase tracking-widest mb-3 flex items-center gap-2">
+                                <BookOpen className="w-4 h-4 text-[#3B82F6]" /> The 2025 Narrative
+                            </h4>
+                            <p className="text-white leading-relaxed text-lg font-medium">
+                                {stock.narrative}
+                            </p>
                         </div>
                     </div>
 
-                    <div className="w-full h-[300px]">
-                        <Line data={data} options={options} />
+                    {/* "The Find" Box */}
+                    <div className="bg-[#1E293B] bg-gradient-to-b from-[#1E293B] to-[#0B1120] p-6 rounded-2xl border border-[#F59E0B]/30 shadow-[0_0_30px_rgba(245,158,11,0.1)] relative overflow-hidden group/find">
+                        <div className="absolute top-0 right-0 p-4 opacity-10 group-hover/find:opacity-20 transition-opacity">
+                            <Search className="w-24 h-24 text-[#F59E0B]" />
+                        </div>
+                        <h4 className="text-[#F59E0B] font-bold uppercase tracking-widest text-sm mb-6 flex items-center gap-2">
+                            <Crosshair className="w-4 h-4" /> The "Find" Strategy
+                        </h4>
+
+                        <div className="space-y-6 relative z-10">
+                            <div>
+                                <span className="text-xs uppercase text-slate-500 font-bold block mb-1">The Signal</span>
+                                <p className="text-slate-200 text-sm leading-relaxed">{stock.theFind.signal}</p>
+                            </div>
+                            <div>
+                                <span className="text-xs uppercase text-slate-500 font-bold block mb-1">The Entry</span>
+                                <p className="text-white font-bold text-sm leading-relaxed flex items-center gap-2">
+                                    <ArrowUpRight className="w-4 h-4 text-[#10B981]" />
+                                    {stock.theFind.entry}
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                {/* Price Action Tracker & Chart */}
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
+                    {/* Table */}
+                    <div className="bg-slate-900/50 rounded-2xl border border-slate-800 overflow-hidden">
+                        <div className="p-4 border-b border-slate-800 bg-[#0B1120]">
+                            <h4 className="text-sm font-bold text-slate-300 uppercase tracking-widest flex items-center gap-2">
+                                <TrendingUp className="w-4 h-4 text-[#3B82F6]" /> Price Action Tracker
+                            </h4>
+                        </div>
+                        <div className="overflow-x-auto">
+                            <table className="w-full text-left text-sm">
+                                <thead className="bg-[#0B1120]/50 text-slate-500 text-xs uppercase">
+                                    <tr>
+                                        {stock.trackerColumns.filter(c => c).map(c => (
+                                            <th key={c} className="p-3 border-b border-slate-800">{c}</th>
+                                        ))}
+                                    </tr>
+                                </thead>
+                                <tbody className="divide-y divide-slate-800/50">
+                                    {stock.priceActionTracker.map((row, i) => (
+                                        <tr key={i} className="hover:bg-slate-800/30 transition-colors">
+                                            <td className="p-3 font-mono text-slate-400">{row.date}</td>
+                                            <td className="p-3 text-white font-bold">{row.price}</td>
+                                            <td className="p-3 text-[#3B82F6]">{row.trend}</td>
+                                            <td className="p-3 text-slate-400 text-xs">{row.event}</td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
                     </div>
 
-                    <p className="mt-4 text-xs text-center text-slate-500 flex items-center justify-center gap-1">
-                        <Info className="w-3 h-3" />
-                        Hover over the <span className="text-[#F59E0B]">
-                            Orange Points
-                        </span>{" "}
-                        to see the prediction narrative.
-                    </p>
+                    {/* Right: Chart */}
+                    <div className="relative bg-slate-900/50 p-6 rounded-2xl border border-slate-800 h-[320px]">
+                        <div className="flex justify-between items-center mb-6">
+                            <h4 className="text-sm font-bold text-slate-300 uppercase tracking-widest">
+                                Visualizing The Breakout
+                            </h4>
+                            <div className="flex gap-2 text-[10px] font-bold uppercase">
+                                <span className="px-2 py-1 bg-[#F59E0B]/20 text-[#F59E0B] rounded">
+                                    Signal
+                                </span>
+                            </div>
+                        </div>
+
+                        <div className="w-full h-[220px]">
+                            <Line data={data} options={options} />
+                        </div>
+                    </div>
                 </div>
+
             </div>
         </article>
     );
