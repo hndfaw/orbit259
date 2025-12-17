@@ -9,7 +9,10 @@ export default function Home() {
       <HeroSection />
       <FeaturesSection />
 
-      <footer className="py-10 text-center text-white/20 text-sm relative z-10">
+      <footer className="py-10 text-center text-white/20 text-sm relative z-10 space-y-4">
+        <nav className="flex justify-center gap-6">
+          <a href="/finance" className="hover:text-white transition-colors">Finance</a>
+        </nav>
         <p>© 2025 Orbit259. All systems nominal.</p>
       </footer>
     </main>
