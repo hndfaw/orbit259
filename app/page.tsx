@@ -1,11 +1,11 @@
 import HeroSection from '@/components/Hero/HeroSection';
 import FeaturesSection from '@/components/Features/FeaturesSection';
-import StarField from '@/components/Background/StarField';
+
 
 export default function Home() {
   return (
     <main className="min-h-screen bg-[#030305] text-white selection:bg-indigo-500/30">
-      <StarField />
+
       <HeroSection />
       <FeaturesSection />
 
