@@ -3,6 +3,8 @@ import FeaturesSection from '@/components/Features/FeaturesSection';
 
 
 export default function Home() {
+  const currentYear = new Date().getFullYear();
+
   return (
     <main className="min-h-screen bg-[#030305] text-white selection:bg-indigo-500/30">
 
@@ -13,7 +15,7 @@ export default function Home() {
         <nav className="flex justify-center gap-6">
           <a href="/finance" className="hover:text-white transition-colors">Finance</a>
         </nav>
-        <p>© 2025 Orbit259. All systems nominal.</p>
+        <p>© {currentYear} Orbit259. All systems nominal.</p>
       </footer>
     </main>
   );

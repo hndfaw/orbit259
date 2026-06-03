@@ -9,6 +9,8 @@ import MagneticButton from "@/components/ui/MagneticButton";
 const inter = Inter({ subsets: ["latin"] });
 
 export default function FinanceLandingPage() {
+    const currentYear = new Date().getFullYear();
+
     return (
         <div
             className={`${inter.className} min-h-screen bg-[#0F172A] text-[#E2E8F0] selection:bg-[#3B82F6] selection:text-white`}
@@ -66,7 +68,7 @@ export default function FinanceLandingPage() {
             </main>
 
             <footer className="text-center py-12 text-slate-600 text-sm border-t border-slate-800">
-                <p>&copy; 2025 Orbit259 Analytics. Use of this site is educational.</p>
+                <p>&copy; {currentYear} Orbit259 Analytics. Use of this site is educational.</p>
             </footer>
         </div>
     );
