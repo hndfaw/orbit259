@@ -1,0 +1,404 @@
+import rawTradingDayMetadata from "@/data/timeline.json";
+
+export interface MarketClockMeta {
+    title: string;
+    timezone: string;
+    clockFormat: string;
+    note?: string;
+}
+
+export interface MarketClockCategory {
+    label: string;
+    color: string;
+    desc: string;
+}
+
+export interface MarketClockSegment {
+    id: string;
+    name: string;
+    start: string;
+    category: string;
+    description: string;
+    inferred: boolean;
+    flag: string | null;
+}
+
+export interface MarketClockTimeline {
+    dayStart: string;
+    dayEnd: string;
+    segments: MarketClockSegment[];
+}
+
+export interface MarketClockMetadata {
+    meta: MarketClockMeta;
+    categories: Record<string, MarketClockCategory>;
+    timeline: MarketClockTimeline;
+}
+
+export interface DerivedMarketClockSegment extends MarketClockSegment {
+    startMinutes: number;
+    endMinutes: number;
+    durationMinutes: number;
+    categoryMeta: MarketClockCategory;
+}
+
+export interface DerivedMarketClockTimeline {
+    meta: MarketClockMeta;
+    categories: Record<string, MarketClockCategory>;
+    dayStartMinutes: number;
+    dayEndMinutes: number;
+    totalMinutes: number;
+    segments: DerivedMarketClockSegment[];
+}
+
+export type MarketClockValidationResult =
+    | { ok: true; data: DerivedMarketClockTimeline }
+    | { ok: false; errors: string[] };
+
+export type MarketClockPhase = "loading" | "pre" | "active" | "closed";
+
+interface TimeZoneDateParts {
+    year: number;
+    month: number;
+    day: number;
+}
+
+export const tradingDayMetadata: MarketClockMetadata = {
+    meta: rawTradingDayMetadata.meta,
+    categories: rawTradingDayMetadata.categories,
+    timeline: rawTradingDayMetadata.timeline,
+};
+
+export function parseClockToMinutes(clock: string): number | null {
+    const match = /^(\d{2}):(\d{2})$/.exec(clock);
+
+    if (!match) {
+        return null;
+    }
+
+    const hours = Number(match[1]);
+    const minutes = Number(match[2]);
+
+    if (Number.isNaN(hours) || Number.isNaN(minutes) || hours > 23 || minutes > 59) {
+        return null;
+    }
+
+    return hours * 60 + minutes;
+}
+
+export function formatClock(minutesSinceMidnight: number, clockFormat: string): string {
+    const normalizedMinutes = Math.max(0, Math.min(23 * 60 + 59, minutesSinceMidnight));
+    const hours = Math.floor(normalizedMinutes / 60);
+    const minutes = normalizedMinutes % 60;
+
+    if (clockFormat === "HH:MM") {
+        return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`;
+    }
+
+    if (clockFormat === "h:mm A") {
+        const suffix = hours >= 12 ? "PM" : "AM";
+        const hours12 = hours % 12 === 0 ? 12 : hours % 12;
+
+        return `${hours12}:${String(minutes).padStart(2, "0")} ${suffix}`;
+    }
+
+    return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`;
+}
+
+export function hexToRgba(hexColor: string, alpha: number): string {
+    const sanitized = hexColor.replace("#", "");
+    const normalized = sanitized.length === 3
+        ? sanitized.split("").map((value) => `${value}${value}`).join("")
+        : sanitized;
+
+    const red = Number.parseInt(normalized.slice(0, 2), 16);
+    const green = Number.parseInt(normalized.slice(2, 4), 16);
+    const blue = Number.parseInt(normalized.slice(4, 6), 16);
+
+    return `rgba(${red}, ${green}, ${blue}, ${alpha})`;
+}
+
+export function deriveMarketClockTimeline(metadata: MarketClockMetadata): MarketClockValidationResult {
+    const errors: string[] = [];
+    const dayStartMinutes = parseClockToMinutes(metadata.timeline.dayStart);
+    const dayEndMinutes = parseClockToMinutes(metadata.timeline.dayEnd);
+
+    if (dayStartMinutes === null) {
+        errors.push(`Invalid dayStart value "${metadata.timeline.dayStart}".`);
+    }
+
+    if (dayEndMinutes === null) {
+        errors.push(`Invalid dayEnd value "${metadata.timeline.dayEnd}".`);
+    }
+
+    if (dayStartMinutes !== null && dayEndMinutes !== null && dayStartMinutes >= dayEndMinutes) {
+        errors.push("dayStart must be earlier than dayEnd.");
+    }
+
+    if (metadata.timeline.segments.length === 0) {
+        errors.push("timeline.segments must contain at least one segment.");
+    }
+
+    const parsedSegments = metadata.timeline.segments.map((segment) => {
+        const startMinutes = parseClockToMinutes(segment.start);
+
+        if (startMinutes === null) {
+            errors.push(`Segment "${segment.id}" has an invalid start time "${segment.start}".`);
+        }
+
+        const categoryMeta = metadata.categories[segment.category];
+
+        if (!categoryMeta) {
+            errors.push(`Segment "${segment.id}" references unknown category "${segment.category}".`);
+        }
+
+        return {
+            segment,
+            startMinutes,
+            categoryMeta,
+        };
+    });
+
+    parsedSegments.forEach((parsedSegment, index) => {
+        const previous = parsedSegments[index - 1];
+
+        if (!previous || previous.startMinutes === null || parsedSegment.startMinutes === null) {
+            return;
+        }
+
+        if (parsedSegment.startMinutes <= previous.startMinutes) {
+            errors.push(
+                `Segment starts must be strictly ascending. "${parsedSegment.segment.id}" starts at ${parsedSegment.segment.start}, which is not later than ${previous.segment.start}.`
+            );
+        }
+    });
+
+    const firstStart = parsedSegments[0]?.startMinutes ?? null;
+    const lastStart = parsedSegments.at(-1)?.startMinutes ?? null;
+
+    if (
+        dayStartMinutes !== null &&
+        firstStart !== null &&
+        firstStart < dayStartMinutes
+    ) {
+        errors.push("The first segment must start at or after dayStart.");
+    }
+
+    if (
+        dayEndMinutes !== null &&
+        lastStart !== null &&
+        lastStart >= dayEndMinutes
+    ) {
+        errors.push("The last segment must start before dayEnd.");
+    }
+
+    if (errors.length > 0 || dayStartMinutes === null || dayEndMinutes === null) {
+        return {
+            ok: false,
+            errors,
+        };
+    }
+
+    const segments: DerivedMarketClockSegment[] = parsedSegments.map((parsedSegment, index) => {
+        const nextStart = parsedSegments[index + 1]?.startMinutes ?? dayEndMinutes;
+        const startMinutes = parsedSegment.startMinutes as number;
+        const categoryMeta = parsedSegment.categoryMeta as MarketClockCategory;
+
+        return {
+            ...parsedSegment.segment,
+            startMinutes,
+            endMinutes: nextStart,
+            durationMinutes: nextStart - startMinutes,
+            categoryMeta,
+        };
+    });
+
+    return {
+        ok: true,
+        data: {
+            meta: metadata.meta,
+            categories: metadata.categories,
+            dayStartMinutes,
+            dayEndMinutes,
+            totalMinutes: dayEndMinutes - dayStartMinutes,
+            segments,
+        },
+    };
+}
+
+export function getCurrentMinutesInTimeZone(timeZone: string): number {
+    const formatter = new Intl.DateTimeFormat("en-US", {
+        timeZone,
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: false,
+    });
+    const parts = formatter.formatToParts(new Date());
+    const hours = Number(parts.find((part) => part.type === "hour")?.value ?? "0");
+    const minutes = Number(parts.find((part) => part.type === "minute")?.value ?? "0");
+
+    return hours * 60 + minutes;
+}
+
+export function getCurrentDateLabelInTimeZone(timeZone: string): string {
+    return new Intl.DateTimeFormat("en-US", {
+        timeZone,
+        weekday: "long",
+        month: "long",
+        day: "numeric",
+        year: "numeric",
+    }).format(new Date());
+}
+
+export function getCurrentDateInputValueInTimeZone(timeZone: string): string {
+    const dateParts = getDatePartsInTimeZone(new Date(), timeZone);
+
+    return [
+        dateParts.year,
+        String(dateParts.month).padStart(2, "0"),
+        String(dateParts.day).padStart(2, "0"),
+    ].join("-");
+}
+
+export function getMarketClockPhase(
+    nowMinutes: number | null,
+    timeline: DerivedMarketClockTimeline
+): {
+    phase: MarketClockPhase;
+    activeSegment: DerivedMarketClockSegment | null;
+} {
+    if (nowMinutes === null) {
+        return {
+            phase: "loading",
+            activeSegment: null,
+        };
+    }
+
+    if (nowMinutes < timeline.dayStartMinutes) {
+        return {
+            phase: "pre",
+            activeSegment: null,
+        };
+    }
+
+    if (nowMinutes >= timeline.dayEndMinutes) {
+        return {
+            phase: "closed",
+            activeSegment: null,
+        };
+    }
+
+    const activeSegment = timeline.segments.find(
+        (segment) => segment.startMinutes <= nowMinutes && nowMinutes < segment.endMinutes
+    ) ?? null;
+
+    return {
+        phase: "active",
+        activeSegment,
+    };
+}
+
+export function getMarkerRatio(
+    nowMinutes: number | null,
+    timeline: DerivedMarketClockTimeline
+): number | null {
+    if (nowMinutes === null) {
+        return null;
+    }
+
+    const clampedMinutes = Math.max(
+        timeline.dayStartMinutes,
+        Math.min(nowMinutes, timeline.dayEndMinutes)
+    );
+
+    return (clampedMinutes - timeline.dayStartMinutes) / timeline.totalMinutes;
+}
+
+function getDatePartsInTimeZone(date: Date, timeZone: string): TimeZoneDateParts {
+    const formatter = new Intl.DateTimeFormat("en-US", {
+        timeZone,
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+    });
+    const parts = formatter.formatToParts(date);
+
+    return {
+        year: Number(parts.find((part) => part.type === "year")?.value ?? "0"),
+        month: Number(parts.find((part) => part.type === "month")?.value ?? "0"),
+        day: Number(parts.find((part) => part.type === "day")?.value ?? "0"),
+    };
+}
+
+function getTimeZoneOffsetMs(date: Date, timeZone: string): number {
+    const formatter = new Intl.DateTimeFormat("en-US", {
+        timeZone,
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hour12: false,
+    });
+    const parts = formatter.formatToParts(date);
+    const year = Number(parts.find((part) => part.type === "year")?.value ?? "0");
+    const month = Number(parts.find((part) => part.type === "month")?.value ?? "0");
+    const day = Number(parts.find((part) => part.type === "day")?.value ?? "0");
+    const hours = Number(parts.find((part) => part.type === "hour")?.value ?? "0");
+    const minutes = Number(parts.find((part) => part.type === "minute")?.value ?? "0");
+    const seconds = Number(parts.find((part) => part.type === "second")?.value ?? "0");
+    const asUtc = Date.UTC(year, month - 1, day, hours, minutes, seconds);
+
+    return asUtc - date.getTime();
+}
+
+function zonedTimeToUtc(
+    dateParts: TimeZoneDateParts,
+    hours: number,
+    minutes: number,
+    timeZone: string
+): Date {
+    const utcGuess = Date.UTC(dateParts.year, dateParts.month - 1, dateParts.day, hours, minutes);
+    const offset = getTimeZoneOffsetMs(new Date(utcGuess), timeZone);
+
+    return new Date(utcGuess - offset);
+}
+
+export function formatViewerLocalRange(
+    startMinutes: number,
+    endMinutes: number,
+    sourceTimeZone: string,
+    viewerTimeZone: string | null
+): string | null {
+    if (!viewerTimeZone || viewerTimeZone === sourceTimeZone) {
+        return null;
+    }
+
+    const sourceDate = getDatePartsInTimeZone(new Date(), sourceTimeZone);
+    const startDate = zonedTimeToUtc(
+        sourceDate,
+        Math.floor(startMinutes / 60),
+        startMinutes % 60,
+        sourceTimeZone
+    );
+    const endDate = zonedTimeToUtc(
+        sourceDate,
+        Math.floor(endMinutes / 60),
+        endMinutes % 60,
+        sourceTimeZone
+    );
+    const timeFormatter = new Intl.DateTimeFormat(undefined, {
+        timeZone: viewerTimeZone,
+        hour: "numeric",
+        minute: "2-digit",
+    });
+    const zoneFormatter = new Intl.DateTimeFormat(undefined, {
+        timeZone: viewerTimeZone,
+        timeZoneName: "short",
+    });
+    const zoneName = zoneFormatter.formatToParts(startDate)
+        .find((part) => part.type === "timeZoneName")?.value ?? viewerTimeZone;
+
+    return `${timeFormatter.format(startDate)} - ${timeFormatter.format(endDate)} ${zoneName}`;
+}

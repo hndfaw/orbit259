@@ -1,0 +1,124 @@
+{
+  "_docs": {
+    "role": "SOURCE OF TRUTH. Owns time, segment IDs, and category definitions. Layer files (layer.spy.json, layer.mag7.json) reference segment IDs from here and must never restate times.",
+    "timeline_rules": [
+      "Each segment stores only 'start'. Its end = the next segment's start. The last segment's end = dayEnd.",
+      "Segments are contiguous: no gaps, no overlaps, by construction. Move one 'start' and everything after re-flows.",
+      "Order is array position. 'start' values MUST stay strictly ascending. Validate on load: each start > previous, dayStart <= first start, last start < dayEnd. Fail loudly if not.",
+      "The timeline is instrument-agnostic. No SPY / options / instrument data lives here."
+    ],
+    "linking_rule": "Segment 'id' values are the contract between this file and the layer files. If you rename an id here, every layer that references it breaks. On load, validate that every segmentId used by a layer exists in timeline.segments.",
+    "stat_confidence": "'verified' = measured/grounded. 'unverified' = AI-generated or unconfirmed (UI should mark these soft). Lives in layer files.",
+    "flags": "Items needing the friend's confirmation carry a 'flag' string. 'openQuestions' below lists them all."
+  },
+  "meta": {
+    "title": "Intraday Trading Day",
+    "timezone": "America/New_York",
+    "clockFormat": "HH:MM",
+    "note": "Wall-clock ET strings (daily template, not timestamped events). Convert to viewer-local at render. CT->ET conversion was done once here at authoring time, not at runtime.",
+    "zoneAssumption": "SPY message was written in CT and converted to ET (+1h). Mag 7 message appears to already be in ET (its '1000 macro turn' = the 10:00 ET data release; its 09:30-10:00 shakeout = the real open). Treating Mag 7 as ET is what lets both messages stitch into one clean, valid day. CONFIRM with friend."
+  },
+  "categories": {
+    "observe": {
+      "label": "Observe",
+      "color": "#64748b",
+      "desc": "Watch only, no execution."
+    },
+    "catalyst": {
+      "label": "Catalyst",
+      "color": "#f59e0b",
+      "desc": "Key turn / data point."
+    },
+    "entry": {
+      "label": "Entry",
+      "color": "#10b981",
+      "desc": "Active window to take a position."
+    },
+    "reversal": {
+      "label": "Reversal",
+      "color": "#ef4444",
+      "desc": "Reversal / fakeout risk zone."
+    },
+    "break": {
+      "label": "Break",
+      "color": "#94a3b8",
+      "desc": "Step away / low activity."
+    }
+  },
+  "timeline": {
+    "dayStart": "09:30",
+    "dayEnd": "16:00",
+    "segments": [
+      {
+        "id": "opening-range",
+        "name": "Opening Range",
+        "start": "09:30",
+        "category": "observe",
+        "description": "First moves of the session; high noise.",
+        "inferred": false,
+        "flag": null
+      },
+      {
+        "id": "price-discovery",
+        "name": "Price Discovery",
+        "start": "10:00",
+        "category": "catalyst",
+        "description": "Macro-data turn and early price discovery.",
+        "inferred": true,
+        "flag": "Bridges a gap in the SPY message (which jumped 09:30->11:00 ET). Supported by the Mag 7 'price discovery / macro turn' note and the ~10:00 ET data release. CONFIRM the block and its bounds."
+      },
+      {
+        "id": "alpha-slot",
+        "name": "Alpha Slot",
+        "start": "11:00",
+        "category": "entry",
+        "description": "Trend confirmation window for the day.",
+        "inferred": false,
+        "flag": "Lands at 11:00-12:00 ET after CT->ET conversion; Gemini's earlier summary placed the alpha slot ~10:00 ET. Reconcile which is correct."
+      },
+      {
+        "id": "european-pivot",
+        "name": "European Pivot",
+        "start": "12:00",
+        "category": "reversal",
+        "description": "Major reversal zone; fakeout or full reversal risk.",
+        "inferred": false,
+        "flag": null
+      },
+      {
+        "id": "lunch-lull",
+        "name": "Lunch Lull",
+        "start": "12:30",
+        "category": "break",
+        "description": "Low-activity midday stretch.",
+        "inferred": false,
+        "flag": null
+      },
+      {
+        "id": "re-engagement",
+        "name": "Re-engagement",
+        "start": "14:30",
+        "category": "entry",
+        "description": "Secondary trend; test of the morning high or low.",
+        "inferred": true,
+        "flag": "Original message read '1330-1130' (end before start = typo). End inferred as the power-hour start (15:00 ET). CONFIRM."
+      },
+      {
+        "id": "power-hour",
+        "name": "Power Hour",
+        "start": "15:00",
+        "category": "entry",
+        "description": "Final hour; big money movers into the close.",
+        "inferred": true,
+        "flag": "His '1500-1600' converted literally from CT = 16:00-17:00 ET, which is AFTER the 4:00pm ET close. Set to the conventional 15:00-16:00 ET power hour. CONFIRM whether that block was already in ET."
+      }
+    ]
+  },
+  "openQuestions": [
+    "Zone: is the Mag 7 message in CT or already ET? Treated as ET here so the day stitches together.",
+    "Power hour: was '1500-1600' already ET? Literal CT->ET puts it after the close.",
+    "Re-engagement end time (original '1330-1130' typo).",
+    "Does the 'price-discovery' 10:00-11:00 ET block exist as drawn, or is the open->alpha gap something else?",
+    "Alpha slot at 11:00-12:00 ET vs Gemini's ~10:00 ET."
+  ]
+}
