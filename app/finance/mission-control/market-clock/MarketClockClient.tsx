@@ -12,7 +12,7 @@ import { marketClockDisplayFont } from "./fonts";
 import {
     deriveMarketClockTimeline,
     formatClock,
-    formatViewerLocalRange,
+    getCurrentDateLabelInTimeZone,
     getCurrentMinutesInTimeZone,
     getMarkerRatio,
     getMarketClockPhase,
@@ -24,29 +24,49 @@ import {
 
 const timelineResult = deriveMarketClockTimeline(tradingDayMetadata);
 const TICK_INTERVAL_MINUTES = 30;
+const GRID_RULE_COLOR = "rgba(9, 13, 19, 0.56)";
+const SEGMENT_SEPARATOR_COLOR = "rgba(71, 85, 105, 0.34)";
+const INACTIVE_SEGMENT_FILL_COLOR = "rgba(30, 41, 59, 0.44)";
+const INACTIVE_SEGMENT_RAIL_COLOR = "rgba(100, 116, 139, 0.7)";
+const INACTIVE_SEGMENT_LABEL_COLOR = "rgba(148, 163, 184, 0.7)";
+const TIMELINE_SURFACE_COLOR = "#090D13";
+const PAGE_SURFACE_COLOR = "#0F172A";
+const DISPLAY_CLOCK_FORMAT = "h:mm A";
+const DISPLAY_CLOCK_FORMAT_LABEL = "12H Clock";
 
 export default function MarketClockClient() {
     const [nowMinutes, setNowMinutes] = useState<number | null>(null);
-    const [viewerTimeZone, setViewerTimeZone] = useState<string | null>(null);
+    const [todayLabel, setTodayLabel] = useState<string | null>(null);
     const [viewMode, setViewMode] = useState<"regular" | "fit">("regular");
     const fullscreenRef = useRef<HTMLDivElement | null>(null);
     const segmentRefs = useRef<Record<string, HTMLDivElement | null>>({});
     const hasAutoScrolledRef = useRef(false);
+    const minuteTickTimeoutRef = useRef<number | null>(null);
 
     useEffect(() => {
         const syncNow = () => {
             setNowMinutes(getCurrentMinutesInTimeZone(tradingDayMetadata.meta.timezone));
+            setTodayLabel(getCurrentDateLabelInTimeZone(tradingDayMetadata.meta.timezone));
         };
-        const setupId = window.setTimeout(() => {
-            setViewerTimeZone(Intl.DateTimeFormat().resolvedOptions().timeZone);
-            syncNow();
-        }, 0);
+        const scheduleNextSync = () => {
+            const millisecondsIntoMinute = Date.now() % 60_000;
+            const millisecondsUntilNextMinute = millisecondsIntoMinute === 0
+                ? 60_000
+                : 60_000 - millisecondsIntoMinute;
 
-        const intervalId = window.setInterval(syncNow, 30_000);
+            minuteTickTimeoutRef.current = window.setTimeout(() => {
+                syncNow();
+                scheduleNextSync();
+            }, millisecondsUntilNextMinute);
+        };
+
+        syncNow();
+        scheduleNextSync();
 
         return () => {
-            window.clearTimeout(setupId);
-            window.clearInterval(intervalId);
+            if (minuteTickTimeoutRef.current !== null) {
+                window.clearTimeout(minuteTickTimeoutRef.current);
+            }
         };
     }, []);
 
@@ -176,26 +196,36 @@ export default function MarketClockClient() {
     const markerRatio = timelineState.phase === "active" ? getMarkerRatio(nowMinutes, timeline) : null;
     const nowLabel = nowMinutes === null
         ? "Syncing ET clock"
-        : `${formatClock(nowMinutes, timeline.meta.clockFormat)} ET`;
-    const dayRangeLabel = `${formatClock(timeline.dayStartMinutes, timeline.meta.clockFormat)} - ${formatClock(timeline.dayEndMinutes, timeline.meta.clockFormat)} ET`;
-    const timelineTicks = buildTimelineTicks(timeline);
+        : `${formatClock(nowMinutes, DISPLAY_CLOCK_FORMAT)} ET`;
+    const currentDateLabel = todayLabel ?? "Syncing date";
+    const dayRangeLabel = `${formatClock(timeline.dayStartMinutes, DISPLAY_CLOCK_FORMAT)} - ${formatClock(timeline.dayEndMinutes, DISPLAY_CLOCK_FORMAT)} ET`;
+    const timelineTicks = buildTimelineTicks(timeline, DISPLAY_CLOCK_FORMAT);
     const regularTimelineHeight = getRegularTimelineHeight(timeline);
 
     return (
         <div
             ref={fullscreenRef}
-            className={viewMode === "fit" ? "fixed inset-0 z-50 bg-[#05070B]" : ""}
+            className={`${marketClockDisplayFont.className} ${viewMode === "fit" ? "fixed inset-0 z-50" : ""}`}
+            style={viewMode === "fit" ? { backgroundColor: PAGE_SURFACE_COLOR } : undefined}
         >
             {viewMode === "fit" ? (
                 <div className="flex h-full flex-col">
-                    <header className="border-b border-slate-800/90 bg-[#05070B]/95 px-4 py-4 backdrop-blur sm:px-6 lg:px-8">
+                    <header
+                        className="border-b border-slate-800/90 px-4 py-4 backdrop-blur sm:px-6 lg:px-8"
+                        style={{ backgroundColor: "rgba(15, 23, 42, 0.95)" }}
+                    >
                         <div className="flex flex-wrap items-start justify-between gap-4">
                             <div className="space-y-2">
-                                <p
-                                    className={`${marketClockDisplayFont.className} text-xs font-semibold uppercase tracking-[0.24em] text-slate-500`}
-                                >
-                                    Mission Control
-                                </p>
+                                <div className="flex flex-wrap items-center gap-3">
+                                    <p
+                                        className={`${marketClockDisplayFont.className} text-xs font-semibold uppercase tracking-[0.24em] text-slate-500`}
+                                    >
+                                        Mission Control
+                                    </p>
+                                    <span className="border-l border-slate-800 pl-3 text-sm text-slate-400">
+                                        {currentDateLabel}
+                                    </span>
+                                </div>
                                 <div className="flex flex-wrap items-center gap-3">
                                     <h3
                                         className={`${marketClockDisplayFont.className} text-2xl font-bold tracking-[-0.02em] text-white sm:text-3xl`}
@@ -204,6 +234,9 @@ export default function MarketClockClient() {
                                     </h3>
                                     <span className="border-l border-slate-800 pl-3 text-sm text-slate-400">
                                         {dayRangeLabel}
+                                    </span>
+                                    <span className="border-l border-slate-800 pl-3 text-sm text-slate-400">
+                                        {DISPLAY_CLOCK_FORMAT_LABEL}
                                     </span>
                                 </div>
                             </div>
@@ -238,7 +271,7 @@ export default function MarketClockClient() {
                         </div>
                     </header>
 
-                    <div className="min-h-0 flex-1 px-4 py-4 sm:px-6 sm:py-5 lg:px-8">
+                    <div className="min-h-0 flex-1">
                         <TimelineBoard
                             variant="fit"
                             timeline={timeline}
@@ -246,7 +279,6 @@ export default function MarketClockClient() {
                             ticks={timelineTicks}
                             markerRatio={markerRatio}
                             nowLabel={nowLabel}
-                            viewerTimeZone={viewerTimeZone}
                             refMap={segmentRefs}
                         />
                     </div>
@@ -262,11 +294,16 @@ export default function MarketClockClient() {
                     <section className="border-b border-slate-800/80 pb-5">
                         <div className="flex flex-wrap items-end justify-between gap-5">
                             <div className="max-w-3xl space-y-3">
-                                <p
-                                    className={`${marketClockDisplayFont.className} text-xs font-semibold uppercase tracking-[0.24em] text-slate-500`}
-                                >
-                                    {timeline.meta.title}
-                                </p>
+                                <div className="flex flex-wrap items-center gap-3">
+                                    <p
+                                        className={`${marketClockDisplayFont.className} text-xs font-semibold uppercase tracking-[0.24em] text-slate-500`}
+                                    >
+                                        {timeline.meta.title}
+                                    </p>
+                                    <span className="border-l border-slate-800 pl-3 text-sm text-slate-400">
+                                        {currentDateLabel}
+                                    </span>
+                                </div>
                                 <div className="flex flex-wrap items-center gap-3">
                                     <h3
                                         className={`${marketClockDisplayFont.className} text-2xl font-bold tracking-[-0.02em] text-white sm:text-3xl`}
@@ -276,10 +313,10 @@ export default function MarketClockClient() {
                                     <span className="border-l border-slate-800 pl-3 text-sm text-slate-400">
                                         {dayRangeLabel}
                                     </span>
+                                    <span className="border-l border-slate-800 pl-3 text-sm text-slate-400">
+                                        {DISPLAY_CLOCK_FORMAT_LABEL}
+                                    </span>
                                 </div>
-                                <p className="text-sm leading-7 text-slate-400 sm:text-base">
-                                    One continuous trading-day view. The schedule, categories, colors, and timing all come from the timeline metadata.
-                                </p>
                             </div>
 
                             <div className="flex flex-wrap items-end gap-5">
@@ -317,7 +354,7 @@ export default function MarketClockClient() {
                         >
                             <span className="inline-flex items-center gap-2">
                                 <Clock3 className="h-3.5 w-3.5" />
-                                {timeline.meta.timezone}
+                                {formatTimeZoneLabel(timeline.meta.timezone)}
                             </span>
                             <span>{timeline.segments.length} segments</span>
                             {timelineState.activeSegment ? (
@@ -335,7 +372,6 @@ export default function MarketClockClient() {
                         ticks={timelineTicks}
                         markerRatio={markerRatio}
                         nowLabel={nowLabel}
-                        viewerTimeZone={viewerTimeZone}
                         refMap={segmentRefs}
                         explicitHeight={regularTimelineHeight}
                     />
@@ -358,7 +394,6 @@ function TimelineBoard({
     ticks,
     markerRatio,
     nowLabel,
-    viewerTimeZone,
     refMap,
     explicitHeight,
 }: {
@@ -368,7 +403,6 @@ function TimelineBoard({
     ticks: TimelineTick[];
     markerRatio: number | null;
     nowLabel: string;
-    viewerTimeZone: string | null;
     refMap: React.MutableRefObject<Record<string, HTMLDivElement | null>>;
     explicitHeight?: number;
 }) {
@@ -379,17 +413,20 @@ function TimelineBoard({
             id={variant === "regular" ? "market-clock-regular-timeline" : "market-clock-fit-timeline"}
             className={
                 variant === "regular"
-                    ? "border border-slate-800/90 bg-[#090D13]"
-                    : "grid h-full grid-cols-[64px_minmax(0,1fr)] border border-slate-800/90 bg-[#05070B] sm:grid-cols-[76px_minmax(0,1fr)]"
+                    ? ""
+                    : "grid h-full grid-cols-[88px_minmax(0,1fr)] pb-5 sm:grid-cols-[104px_minmax(0,1fr)] sm:pb-6"
             }
             aria-label={`${MARKET_CLOCK_TITLE} ${variant === "regular" ? "timeline" : "fullscreen fit timeline"}`}
         >
             {variant === "regular" ? (
-                <div className="grid grid-cols-[64px_minmax(0,1fr)] sm:grid-cols-[76px_minmax(0,1fr)]">
-                    <div className="border-r border-slate-800/90 bg-[#070B11]" style={boardHeightStyle}>
+                <div className="grid grid-cols-[88px_minmax(0,1fr)] sm:grid-cols-[104px_minmax(0,1fr)]">
+                    <div style={boardHeightStyle}>
                         <TimeRail ticks={ticks} variant={variant} />
                     </div>
-                    <div className="relative bg-[#090D13]" style={boardHeightStyle}>
+                    <div
+                        className="relative border border-slate-800/90"
+                        style={{ ...boardHeightStyle, backgroundColor: TIMELINE_SURFACE_COLOR }}
+                    >
                         <TimelineSurface
                             variant={variant}
                             timeline={timeline}
@@ -397,17 +434,16 @@ function TimelineBoard({
                             ticks={ticks}
                             markerRatio={markerRatio}
                             nowLabel={nowLabel}
-                            viewerTimeZone={viewerTimeZone}
                             refMap={refMap}
                         />
                     </div>
                 </div>
             ) : (
                 <>
-                    <div className="border-r border-slate-800/90 bg-[#070B11]">
+                    <div>
                         <TimeRail ticks={ticks} variant={variant} />
                     </div>
-                    <div className="relative bg-[#05070B]">
+                    <div className="relative border border-slate-800/90" style={{ backgroundColor: TIMELINE_SURFACE_COLOR }}>
                         <TimelineSurface
                             variant={variant}
                             timeline={timeline}
@@ -415,7 +451,6 @@ function TimelineBoard({
                             ticks={ticks}
                             markerRatio={markerRatio}
                             nowLabel={nowLabel}
-                            viewerTimeZone={viewerTimeZone}
                             refMap={refMap}
                         />
                     </div>
@@ -432,7 +467,6 @@ function TimelineSurface({
     ticks,
     markerRatio,
     nowLabel,
-    viewerTimeZone,
     refMap,
 }: {
     variant: "regular" | "fit";
@@ -441,22 +475,25 @@ function TimelineSurface({
     ticks: TimelineTick[];
     markerRatio: number | null;
     nowLabel: string;
-    viewerTimeZone: string | null;
     refMap: React.MutableRefObject<Record<string, HTMLDivElement | null>>;
 }) {
+    const segmentBoundaryMinutes = new Set(timeline.segments.slice(1).map((segment) => segment.startMinutes));
+
     return (
         <div className="relative h-full">
-            {ticks.map((tick) => (
+            {ticks
+                .filter((tick) => !segmentBoundaryMinutes.has(tick.minutes))
+                .map((tick) => (
                 <div
                     key={`${variant}-${tick.minutes}`}
                     className="pointer-events-none absolute inset-x-0 border-t"
                     style={{
                         top: `${tick.ratio * 100}%`,
-                        borderColor: tick.isMajor ? "rgba(71, 85, 105, 0.42)" : "rgba(51, 65, 85, 0.22)",
+                        borderColor: GRID_RULE_COLOR,
                     }}
                     aria-hidden="true"
                 />
-            ))}
+                ))}
 
             {markerRatio !== null ? (
                 <div
@@ -477,14 +514,13 @@ function TimelineSurface({
                 </div>
             ) : null}
 
-            {timeline.segments.map((segment) => (
+            {timeline.segments.map((segment, index) => (
                 <TimelineSegmentBlock
                     key={`${variant}-${segment.id}`}
                     segment={segment}
-                    variant={variant}
                     timeline={timeline}
                     isActive={timelineState.activeSegment?.id === segment.id}
-                    viewerTimeZone={viewerTimeZone}
+                    isLastSegment={index === timeline.segments.length - 1}
                     refCallback={(node) => {
                         refMap.current[segment.id] = node;
                     }}
@@ -496,27 +532,20 @@ function TimelineSurface({
 
 function TimelineSegmentBlock({
     segment,
-    variant,
     timeline,
     isActive,
-    viewerTimeZone,
+    isLastSegment,
     refCallback,
 }: {
     segment: DerivedMarketClockSegment;
-    variant: "regular" | "fit";
     timeline: DerivedMarketClockTimeline;
     isActive: boolean;
-    viewerTimeZone: string | null;
+    isLastSegment: boolean;
     refCallback: (node: HTMLDivElement | null) => void;
 }) {
     const topRatio = (segment.startMinutes - timeline.dayStartMinutes) / timeline.totalMinutes;
     const heightRatio = segment.durationMinutes / timeline.totalMinutes;
-    const localRange = formatViewerLocalRange(
-        segment.startMinutes,
-        segment.endMinutes,
-        timeline.meta.timezone,
-        viewerTimeZone
-    );
+    const hasTopSeparator = segment.startMinutes !== timeline.dayStartMinutes;
     const compact = segment.durationMinutes <= 30;
     const medium = segment.durationMinutes > 30 && segment.durationMinutes < 60;
 
@@ -529,20 +558,22 @@ function TimelineSegmentBlock({
                 top: `${topRatio * 100}%`,
                 height: `${heightRatio * 100}%`,
                 backgroundColor: isActive
-                    ? hexToRgba(segment.categoryMeta.color, 0.24)
-                    : hexToRgba(segment.categoryMeta.color, 0.16),
-                boxShadow: isActive
-                    ? `inset 4px 0 0 ${segment.categoryMeta.color}, inset 0 0 0 1px ${hexToRgba(segment.categoryMeta.color, 0.18)}`
-                    : `inset 3px 0 0 ${segment.categoryMeta.color}, inset 0 0 0 1px rgba(15, 23, 42, 0.65)`,
+                    ? hexToRgba(segment.categoryMeta.color, 0.19)
+                    : INACTIVE_SEGMENT_FILL_COLOR,
+                boxShadow: [
+                    `inset 4px 0 0 ${isActive ? segment.categoryMeta.color : INACTIVE_SEGMENT_RAIL_COLOR}`,
+                    hasTopSeparator ? `inset 0 1px 0 ${SEGMENT_SEPARATOR_COLOR}` : "",
+                    isLastSegment ? `inset 0 -1px 0 ${SEGMENT_SEPARATOR_COLOR}` : "",
+                ].filter(Boolean).join(", "),
             }}
         >
-            <div className="flex h-full min-h-0 flex-col justify-between border-b border-slate-900/90 px-3 py-2 sm:px-4 sm:py-3">
+            <div className="flex h-full min-h-0 flex-col justify-between px-3 py-2 sm:px-4 sm:py-3">
                 <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                         <p
                             className={`${marketClockDisplayFont.className} text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-400`}
                         >
-                            {formatClock(segment.startMinutes, timeline.meta.clockFormat)} - {formatClock(segment.endMinutes, timeline.meta.clockFormat)} ET
+                            {formatClock(segment.startMinutes, DISPLAY_CLOCK_FORMAT)} - {formatClock(segment.endMinutes, DISPLAY_CLOCK_FORMAT)} ET
                         </p>
                         <h4
                             className={`${marketClockDisplayFont.className} truncate text-sm font-semibold tracking-[-0.01em] text-white sm:text-base`}
@@ -552,16 +583,9 @@ function TimelineSegmentBlock({
                     </div>
 
                     <div className="flex items-center gap-2">
-                        {segment.inferred || segment.flag ? (
-                            <span
-                                className="inline-flex h-2.5 w-2.5 shrink-0 rounded-full bg-amber-300/80"
-                                aria-label={segment.flag ?? "Inferred segment"}
-                                title={segment.flag ?? "Inferred segment"}
-                            />
-                        ) : null}
                         <span
                             className={`${marketClockDisplayFont.className} shrink-0 text-[10px] font-semibold uppercase tracking-[0.18em]`}
-                            style={{ color: segment.categoryMeta.color }}
+                            style={{ color: isActive ? segment.categoryMeta.color : INACTIVE_SEGMENT_LABEL_COLOR }}
                             title={segment.categoryMeta.desc}
                         >
                             {segment.categoryMeta.label}
@@ -574,13 +598,6 @@ function TimelineSegmentBlock({
                         <p className={`text-sm text-slate-200 ${medium ? "line-clamp-2" : "line-clamp-3"}`}>
                             {segment.description}
                         </p>
-                        {localRange && (variant === "regular" || segment.durationMinutes >= 60) ? (
-                            <p
-                                className={`${marketClockDisplayFont.className} mt-2 text-[11px] uppercase tracking-[0.14em] text-slate-500`}
-                            >
-                                Local: {localRange}
-                            </p>
-                        ) : null}
                     </div>
                 ) : (
                     <div className="flex items-center justify-between gap-3 text-xs text-slate-300">
@@ -610,7 +627,7 @@ function TimeRail({
                 >
                     {tick.label ? (
                         <span
-                            className={`${marketClockDisplayFont.className} absolute right-3 -translate-y-1/2 text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-500 sm:text-xs`}
+                            className={`${marketClockDisplayFont.className} absolute right-4 -translate-y-1/2 whitespace-nowrap text-right text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500 sm:right-5 sm:text-xs`}
                         >
                             {tick.label}
                         </span>
@@ -628,7 +645,10 @@ interface TimelineTick {
     label: string | null;
 }
 
-function buildTimelineTicks(timeline: DerivedMarketClockTimeline): TimelineTick[] {
+function buildTimelineTicks(
+    timeline: DerivedMarketClockTimeline,
+    displayClockFormat: string
+): TimelineTick[] {
     const ticks: TimelineTick[] = [];
 
     for (
@@ -643,7 +663,7 @@ function buildTimelineTicks(timeline: DerivedMarketClockTimeline): TimelineTick[
             minutes: tickMinutes,
             ratio: (tickMinutes - timeline.dayStartMinutes) / timeline.totalMinutes,
             isMajor,
-            label: isMajor ? formatRailLabel(tickMinutes) : null,
+            label: isMajor ? formatRailLabel(tickMinutes, displayClockFormat) : null,
         });
     }
 
@@ -652,24 +672,21 @@ function buildTimelineTicks(timeline: DerivedMarketClockTimeline): TimelineTick[
             minutes: timeline.dayEndMinutes,
             ratio: 1,
             isMajor: true,
-            label: formatRailLabel(timeline.dayEndMinutes),
+            label: formatRailLabel(timeline.dayEndMinutes, displayClockFormat),
         });
     }
 
     return ticks;
 }
 
-function formatRailLabel(minutesSinceMidnight: number): string {
-    const hours24 = Math.floor(minutesSinceMidnight / 60);
-    const minutes = minutesSinceMidnight % 60;
-    const suffix = hours24 >= 12 ? "PM" : "AM";
-    const hours12 = hours24 % 12 === 0 ? 12 : hours24 % 12;
+function formatRailLabel(minutesSinceMidnight: number, displayClockFormat: string): string {
+    return formatClock(minutesSinceMidnight, displayClockFormat);
+}
 
-    if (minutes === 0) {
-        return `${hours12} ${suffix}`;
-    }
+function formatTimeZoneLabel(timeZone: string): string {
+    const primaryLabel = timeZone.split("/").at(-1) ?? timeZone;
 
-    return `${hours12}:${String(minutes).padStart(2, "0")}`;
+    return primaryLabel.replace(/_/g, " ");
 }
 
 function getRegularTimelineHeight(timeline: DerivedMarketClockTimeline): number {

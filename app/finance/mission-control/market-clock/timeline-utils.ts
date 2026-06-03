@@ -95,6 +95,13 @@ export function formatClock(minutesSinceMidnight: number, clockFormat: string): 
         return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`;
     }
 
+    if (clockFormat === "h:mm A") {
+        const suffix = hours >= 12 ? "PM" : "AM";
+        const hours12 = hours % 12 === 0 ? 12 : hours % 12;
+
+        return `${hours12}:${String(minutes).padStart(2, "0")} ${suffix}`;
+    }
+
     return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`;
 }
 
@@ -231,6 +238,16 @@ export function getCurrentMinutesInTimeZone(timeZone: string): number {
     const minutes = Number(parts.find((part) => part.type === "minute")?.value ?? "0");
 
     return hours * 60 + minutes;
+}
+
+export function getCurrentDateLabelInTimeZone(timeZone: string): string {
+    return new Intl.DateTimeFormat("en-US", {
+        timeZone,
+        weekday: "long",
+        month: "long",
+        day: "numeric",
+        year: "numeric",
+    }).format(new Date());
 }
 
 export function getMarketClockPhase(

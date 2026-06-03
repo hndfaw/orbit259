@@ -2,8 +2,7 @@ import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import MagneticButton from "@/components/ui/MagneticButton";
 import MarketClockClient from "./MarketClockClient";
-import { MARKET_CLOCK_TITLE } from "./config";
-import { marketClockBodyFont, marketClockDisplayFont } from "./fonts";
+import { marketClockBodyFont } from "./fonts";
 
 export default function MarketClockPage() {
     const currentYear = new Date().getFullYear();
@@ -23,17 +22,6 @@ export default function MarketClockPage() {
             </div>
 
             <main className="max-w-7xl mx-auto px-6 pb-24">
-                <div className="max-w-4xl mb-12">
-                    <h2
-                        className={`${marketClockDisplayFont.className} mb-4 text-4xl font-bold leading-tight tracking-[-0.02em] text-white`}
-                    >
-                        {MARKET_CLOCK_TITLE}
-                    </h2>
-                    <p className="text-lg text-slate-400">
-                        A live trading-day timeline built from metadata only, with derived segment ends, ET-aware time handling, and a fullscreen fit mode for whole-day scanning.
-                    </p>
-                </div>
-
                 <MarketClockClient />
             </main>
 
