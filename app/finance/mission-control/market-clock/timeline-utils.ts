@@ -250,6 +250,16 @@ export function getCurrentDateLabelInTimeZone(timeZone: string): string {
     }).format(new Date());
 }
 
+export function getCurrentDateInputValueInTimeZone(timeZone: string): string {
+    const dateParts = getDatePartsInTimeZone(new Date(), timeZone);
+
+    return [
+        dateParts.year,
+        String(dateParts.month).padStart(2, "0"),
+        String(dateParts.day).padStart(2, "0"),
+    ].join("-");
+}
+
 export function getMarketClockPhase(
     nowMinutes: number | null,
     timeline: DerivedMarketClockTimeline

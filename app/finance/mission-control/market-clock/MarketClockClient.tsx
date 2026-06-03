@@ -6,12 +6,14 @@ import {
     Clock3,
     Maximize2,
     Minimize2,
+    Settings2,
 } from "lucide-react";
 import { MARKET_CLOCK_TITLE } from "./config";
 import { marketClockDisplayFont } from "./fonts";
 import {
     deriveMarketClockTimeline,
     formatClock,
+    getCurrentDateInputValueInTimeZone,
     getCurrentDateLabelInTimeZone,
     getCurrentMinutesInTimeZone,
     getMarkerRatio,
@@ -33,11 +35,20 @@ const TIMELINE_SURFACE_COLOR = "#090D13";
 const PAGE_SURFACE_COLOR = "#0F172A";
 const DISPLAY_CLOCK_FORMAT = "h:mm A";
 const DISPLAY_CLOCK_FORMAT_LABEL = "12H Clock";
+const HEADER_BUTTON_BASE_CLASS = `${marketClockDisplayFont.className} inline-flex items-center gap-2 border px-4 py-2 text-sm font-semibold transition-colors focus:outline-none focus:ring-2 motion-reduce:transition-none`;
+const HEADER_BUTTON_ACTIVE_CLASS = "border-orange-300/60 bg-orange-400/10 text-orange-100 focus:ring-[#F97316]";
+const HEADER_BUTTON_IDLE_CLASS = "border-slate-700/90 bg-white/[0.03] text-white hover:bg-white/[0.08] focus:ring-[#3B82F6]";
 
 export default function MarketClockClient() {
     const [nowMinutes, setNowMinutes] = useState<number | null>(null);
     const [todayLabel, setTodayLabel] = useState<string | null>(null);
     const [viewMode, setViewMode] = useState<"regular" | "fit">("regular");
+    const [settingsOpen, setSettingsOpen] = useState(false);
+    const [simulationEnabled, setSimulationEnabled] = useState(false);
+    const [simulationMinutes, setSimulationMinutes] = useState<number | null>(
+        timelineResult.ok ? timelineResult.data.dayStartMinutes : null
+    );
+    const [simulationDate, setSimulationDate] = useState("");
     const fullscreenRef = useRef<HTMLDivElement | null>(null);
     const segmentRefs = useRef<Record<string, HTMLDivElement | null>>({});
     const hasAutoScrolledRef = useRef(false);
@@ -47,6 +58,9 @@ export default function MarketClockClient() {
         const syncNow = () => {
             setNowMinutes(getCurrentMinutesInTimeZone(tradingDayMetadata.meta.timezone));
             setTodayLabel(getCurrentDateLabelInTimeZone(tradingDayMetadata.meta.timezone));
+            setSimulationDate((currentDate) => (
+                currentDate || getCurrentDateInputValueInTimeZone(tradingDayMetadata.meta.timezone)
+            ));
         };
         const scheduleNextSync = () => {
             const millisecondsIntoMinute = Date.now() % 60_000;
@@ -192,15 +206,40 @@ export default function MarketClockClient() {
     }
 
     const timeline = timelineResult.data;
-    const timelineState = getMarketClockPhase(nowMinutes, timeline);
-    const markerRatio = timelineState.phase === "active" ? getMarkerRatio(nowMinutes, timeline) : null;
-    const nowLabel = nowMinutes === null
+    const simulationMinutesValue = simulationMinutes ?? timeline.dayStartMinutes;
+    const effectiveNowMinutes = simulationEnabled ? simulationMinutesValue : nowMinutes;
+    const timelineState = getMarketClockPhase(effectiveNowMinutes, timeline);
+    const markerRatio = timelineState.phase === "active" || simulationEnabled
+        ? getMarkerRatio(effectiveNowMinutes, timeline)
+        : null;
+    const nowLabel = effectiveNowMinutes === null
         ? "Syncing ET clock"
-        : `${formatClock(nowMinutes, DISPLAY_CLOCK_FORMAT)} ET`;
-    const currentDateLabel = todayLabel ?? "Syncing date";
+        : `${formatClock(effectiveNowMinutes, DISPLAY_CLOCK_FORMAT)} ET`;
+    const currentDateLabel = simulationEnabled
+        ? formatDateInputLabel(simulationDate)
+        : todayLabel ?? "Syncing date";
     const dayRangeLabel = `${formatClock(timeline.dayStartMinutes, DISPLAY_CLOCK_FORMAT)} - ${formatClock(timeline.dayEndMinutes, DISPLAY_CLOCK_FORMAT)} ET`;
     const timelineTicks = buildTimelineTicks(timeline, DISPLAY_CLOCK_FORMAT);
     const regularTimelineHeight = getRegularTimelineHeight(timeline);
+    const phaseLabel = renderPhaseLabel(timelineState.phase, timelineState.activeSegment);
+    const settingsPanelId = viewMode === "fit"
+        ? "market-clock-fit-settings"
+        : "market-clock-regular-settings";
+
+    function handleSimulationToggle(enabled: boolean) {
+        if (enabled) {
+            setSimulationMinutes((currentMinutes) => clampMinutes(
+                currentMinutes ?? nowMinutes ?? timeline.dayStartMinutes,
+                timeline.dayStartMinutes,
+                timeline.dayEndMinutes
+            ));
+            setSimulationDate((currentDate) => (
+                currentDate || getCurrentDateInputValueInTimeZone(timeline.meta.timezone)
+            ));
+        }
+
+        setSimulationEnabled(enabled);
+    }
 
     return (
         <div
@@ -238,23 +277,43 @@ export default function MarketClockClient() {
                                     <span className="border-l border-slate-800 pl-3 text-sm text-slate-400">
                                         {DISPLAY_CLOCK_FORMAT_LABEL}
                                     </span>
+                                    <MarketClockStatusBadge
+                                        simulationEnabled={simulationEnabled}
+                                        phase={timelineState.phase}
+                                        activeSegment={timelineState.activeSegment}
+                                    />
                                 </div>
                             </div>
 
                             <div className="flex flex-wrap items-center gap-4">
-                                <div className="border-l border-slate-800 pl-4 text-right">
+                                <div className="min-w-[240px] border-l border-slate-800 pl-4 text-right sm:min-w-[260px]">
                                     <p
                                         className={`${marketClockDisplayFont.className} text-xs font-semibold uppercase tracking-[0.2em] text-slate-500`}
                                     >
-                                        Current ET
+                                        {simulationEnabled ? "Simulated ET" : "Current ET"}
                                     </p>
                                     <p className={`${marketClockDisplayFont.className} text-lg font-bold text-white`}>
                                         {nowLabel}
                                     </p>
-                                    <p className="text-sm text-slate-400">
-                                        {renderPhaseLabel(timelineState.phase, timelineState.activeSegment)}
+                                    <p className="whitespace-nowrap text-sm text-slate-400">
+                                        {phaseLabel}
                                     </p>
                                 </div>
+
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        setSettingsOpen((isOpen) => !isOpen);
+                                    }}
+                                    aria-expanded={settingsOpen}
+                                    aria-controls={settingsPanelId}
+                                    className={`${HEADER_BUTTON_BASE_CLASS} ${
+                                        settingsOpen ? HEADER_BUTTON_ACTIVE_CLASS : HEADER_BUTTON_IDLE_CLASS
+                                    }`}
+                                >
+                                    <Settings2 className="h-4 w-4" />
+                                    Settings
+                                </button>
 
                                 <button
                                     type="button"
@@ -262,13 +321,26 @@ export default function MarketClockClient() {
                                         void exitFitMode();
                                     }}
                                     aria-pressed={viewMode === "fit"}
-                                    className={`${marketClockDisplayFont.className} inline-flex items-center gap-2 border border-slate-700/90 bg-white/[0.03] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-white/[0.08] focus:outline-none focus:ring-2 focus:ring-[#3B82F6] motion-reduce:transition-none`}
+                                    className={`${HEADER_BUTTON_BASE_CLASS} ${HEADER_BUTTON_IDLE_CLASS}`}
                                 >
                                     <Minimize2 className="h-4 w-4" />
                                     Exit fit view
                                 </button>
                             </div>
                         </div>
+
+                        {settingsOpen ? (
+                            <MarketClockSettingsPanel
+                                panelId={settingsPanelId}
+                                timeline={timeline}
+                                simulationEnabled={simulationEnabled}
+                                simulationMinutes={simulationMinutesValue}
+                                simulationDate={simulationDate}
+                                onSimulationToggle={handleSimulationToggle}
+                                onSimulationMinutesChange={setSimulationMinutes}
+                                onSimulationDateChange={setSimulationDate}
+                            />
+                        ) : null}
                     </header>
 
                     <div className="min-h-0 flex-1">
@@ -286,7 +358,7 @@ export default function MarketClockClient() {
                     <p className="sr-only" aria-live="polite">
                         {timelineState.phase === "loading"
                             ? "Synchronizing current Eastern Time."
-                            : `${nowLabel}. ${renderPhaseLabel(timelineState.phase, timelineState.activeSegment)}.`}
+                            : `${nowLabel}. ${phaseLabel}.`}
                     </p>
                 </div>
             ) : (
@@ -320,19 +392,34 @@ export default function MarketClockClient() {
                             </div>
 
                             <div className="flex flex-wrap items-end gap-5">
-                                <div className="border-l border-slate-800 pl-4">
+                                <div className="min-w-[240px] border-l border-slate-800 pl-4 sm:min-w-[260px]">
                                     <p
                                         className={`${marketClockDisplayFont.className} text-xs font-semibold uppercase tracking-[0.2em] text-slate-500`}
                                     >
-                                        Current ET
+                                        {simulationEnabled ? "Simulated ET" : "Current ET"}
                                     </p>
                                     <p className={`${marketClockDisplayFont.className} text-lg font-bold text-white`}>
                                         {nowLabel}
                                     </p>
-                                    <p className="text-sm text-slate-400">
-                                        {renderPhaseLabel(timelineState.phase, timelineState.activeSegment)}
+                                    <p className="whitespace-nowrap text-sm text-slate-400">
+                                        {phaseLabel}
                                     </p>
                                 </div>
+
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        setSettingsOpen((isOpen) => !isOpen);
+                                    }}
+                                    aria-expanded={settingsOpen}
+                                    aria-controls={settingsPanelId}
+                                    className={`${HEADER_BUTTON_BASE_CLASS} py-3 ${
+                                        settingsOpen ? HEADER_BUTTON_ACTIVE_CLASS : HEADER_BUTTON_IDLE_CLASS
+                                    }`}
+                                >
+                                    <Settings2 className="h-4 w-4" />
+                                    Settings
+                                </button>
 
                                 <button
                                     type="button"
@@ -341,7 +428,7 @@ export default function MarketClockClient() {
                                     }}
                                     aria-controls="market-clock-regular-timeline"
                                     aria-pressed={false}
-                                    className={`${marketClockDisplayFont.className} inline-flex items-center gap-2 border border-slate-700/90 bg-white/[0.03] px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-white/[0.08] focus:outline-none focus:ring-2 focus:ring-[#3B82F6] motion-reduce:transition-none`}
+                                    className={`${HEADER_BUTTON_BASE_CLASS} ${HEADER_BUTTON_IDLE_CLASS} py-3`}
                                 >
                                     <Maximize2 className="h-4 w-4" />
                                     Fit view
@@ -357,12 +444,25 @@ export default function MarketClockClient() {
                                 {formatTimeZoneLabel(timeline.meta.timezone)}
                             </span>
                             <span>{timeline.segments.length} segments</span>
-                            {timelineState.activeSegment ? (
-                                <span style={{ color: timelineState.activeSegment.categoryMeta.color }}>
-                                    Live: {timelineState.activeSegment.name}
-                                </span>
-                            ) : null}
+                            <MarketClockStatusBadge
+                                simulationEnabled={simulationEnabled}
+                                phase={timelineState.phase}
+                                activeSegment={timelineState.activeSegment}
+                            />
                         </div>
+
+                        {settingsOpen ? (
+                            <MarketClockSettingsPanel
+                                panelId={settingsPanelId}
+                                timeline={timeline}
+                                simulationEnabled={simulationEnabled}
+                                simulationMinutes={simulationMinutesValue}
+                                simulationDate={simulationDate}
+                                onSimulationToggle={handleSimulationToggle}
+                                onSimulationMinutesChange={setSimulationMinutes}
+                                onSimulationDateChange={setSimulationDate}
+                            />
+                        ) : null}
                     </section>
 
                     <TimelineBoard
@@ -379,10 +479,296 @@ export default function MarketClockClient() {
                     <p className="sr-only" aria-live="polite">
                         {timelineState.phase === "loading"
                             ? "Synchronizing current Eastern Time."
-                            : `${nowLabel}. ${renderPhaseLabel(timelineState.phase, timelineState.activeSegment)}.`}
+                            : `${nowLabel}. ${phaseLabel}.`}
                     </p>
                 </div>
             )}
+        </div>
+    );
+}
+
+function MarketClockStatusBadge({
+    simulationEnabled,
+    phase,
+    activeSegment,
+}: {
+    simulationEnabled: boolean;
+    phase: "loading" | "pre" | "active" | "closed";
+    activeSegment: DerivedMarketClockSegment | null;
+}) {
+    const statusName = getCompactPhaseLabel(phase, activeSegment);
+    const statusColor = activeSegment?.categoryMeta.color ?? (simulationEnabled ? "#FDBA74" : "#94A3B8");
+
+    return (
+        <span
+            className={`${marketClockDisplayFont.className} inline-flex min-w-[220px] items-center gap-2 whitespace-nowrap text-xs font-semibold uppercase tracking-[0.18em]`}
+            style={{ color: statusColor }}
+        >
+            <span
+                className={`h-4 w-0.5 ${simulationEnabled ? "animate-pulse bg-orange-300 shadow-[0_0_12px_rgba(251,146,60,0.95)] motion-reduce:animate-none" : ""}`}
+                style={{ backgroundColor: simulationEnabled ? undefined : statusColor }}
+                aria-hidden="true"
+            />
+            {simulationEnabled ? "Simulation" : "Live"}: {statusName}
+        </span>
+    );
+}
+
+function MarketClockSettingsPanel({
+    panelId,
+    timeline,
+    simulationEnabled,
+    simulationMinutes,
+    simulationDate,
+    onSimulationToggle,
+    onSimulationMinutesChange,
+    onSimulationDateChange,
+}: {
+    panelId: string;
+    timeline: DerivedMarketClockTimeline;
+    simulationEnabled: boolean;
+    simulationMinutes: number;
+    simulationDate: string;
+    onSimulationToggle: (enabled: boolean) => void;
+    onSimulationMinutesChange: (minutes: number) => void;
+    onSimulationDateChange: (date: string) => void;
+}) {
+    const timeSliderLabelId = `${panelId}-time-label`;
+
+    return (
+        <div
+            id={panelId}
+            className="mt-5 border border-orange-300/20 bg-[#090D13]/90 p-4 shadow-[0_20px_80px_rgba(2,6,23,0.45)]"
+        >
+            <div className="flex flex-wrap items-start justify-between gap-4">
+                <div className="max-w-2xl space-y-1">
+                    <p
+                        className={`${marketClockDisplayFont.className} text-xs font-semibold uppercase tracking-[0.22em] text-orange-200/80`}
+                    >
+                        Settings
+                    </p>
+                    <h4 className={`${marketClockDisplayFont.className} text-lg font-semibold text-white`}>
+                        Simulation controls
+                    </h4>
+                    <p className="text-sm text-slate-400">
+                        Override the live ET clock to test segment states, marker position, and date display.
+                    </p>
+                </div>
+
+                <button
+                    type="button"
+                    role="switch"
+                    aria-checked={simulationEnabled}
+                    onClick={() => {
+                        onSimulationToggle(!simulationEnabled);
+                    }}
+                    className={`${marketClockDisplayFont.className} inline-flex min-w-[190px] items-center justify-between gap-4 border px-3 py-2 text-sm font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-orange-300 motion-reduce:transition-none ${
+                        simulationEnabled
+                            ? "border-orange-300/50 bg-orange-400/10 text-orange-100"
+                            : "border-slate-700/80 bg-white/[0.03] text-slate-300 hover:bg-white/[0.07]"
+                    }`}
+                >
+                    <span>Simulation mode</span>
+                    <span
+                        className="inline-flex items-center gap-2 text-[10px] uppercase tracking-[0.18em]"
+                        aria-hidden="true"
+                    >
+                        <span
+                            className={`h-3 w-0.5 ${simulationEnabled ? "animate-pulse bg-orange-300 shadow-[0_0_12px_rgba(251,146,60,0.9)] motion-reduce:animate-none" : "bg-slate-600"}`}
+                        />
+                        <span
+                            style={{
+                                color: simulationEnabled ? "#FDBA74" : undefined,
+                            }}
+                        >
+                            {simulationEnabled ? "On" : "Off"}
+                        </span>
+                    </span>
+                </button>
+            </div>
+
+            <div
+                className={`mt-5 grid gap-4 transition-opacity motion-reduce:transition-none md:grid-cols-[minmax(0,1fr)_220px] ${
+                    simulationEnabled ? "opacity-100" : "opacity-45"
+                }`}
+            >
+                <div className="block border border-slate-800/90 bg-white/[0.02] p-4">
+                    <span className="mb-3 flex items-center justify-between gap-4">
+                        <span
+                            id={timeSliderLabelId}
+                            className={`${marketClockDisplayFont.className} text-xs font-semibold uppercase tracking-[0.18em] text-slate-500`}
+                        >
+                            Time override
+                        </span>
+                        <span className={`${marketClockDisplayFont.className} text-sm font-semibold text-orange-100`}>
+                            {formatClock(simulationMinutes, DISPLAY_CLOCK_FORMAT)} ET
+                        </span>
+                    </span>
+                    <SimulationTimeSlider
+                        timeline={timeline}
+                        value={simulationMinutes}
+                        disabled={!simulationEnabled}
+                        labelId={timeSliderLabelId}
+                        onChange={onSimulationMinutesChange}
+                    />
+                    <span
+                        className={`${marketClockDisplayFont.className} mt-3 flex justify-between text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500`}
+                    >
+                        <span>{formatClock(timeline.dayStartMinutes, DISPLAY_CLOCK_FORMAT)}</span>
+                        <span>{formatClock(timeline.dayEndMinutes, DISPLAY_CLOCK_FORMAT)}</span>
+                    </span>
+                </div>
+
+                <label className="block border border-slate-800/90 bg-white/[0.02] p-4">
+                    <span
+                        className={`${marketClockDisplayFont.className} mb-3 block text-xs font-semibold uppercase tracking-[0.18em] text-slate-500`}
+                    >
+                        Date override
+                    </span>
+                    <input
+                        type="date"
+                        value={simulationDate}
+                        disabled={!simulationEnabled}
+                        onInput={(event) => {
+                            onSimulationDateChange(event.currentTarget.value);
+                        }}
+                        onChange={(event) => {
+                            onSimulationDateChange(event.target.value);
+                        }}
+                        className={`${marketClockDisplayFont.className} w-full border border-slate-700 bg-[#0F172A] px-3 py-2 text-sm font-semibold text-white outline-none transition-colors focus:border-orange-300 disabled:cursor-not-allowed motion-reduce:transition-none`}
+                        style={{ colorScheme: "dark" }}
+                    />
+                </label>
+            </div>
+        </div>
+    );
+}
+
+function SimulationTimeSlider({
+    timeline,
+    value,
+    disabled,
+    labelId,
+    onChange,
+}: {
+    timeline: DerivedMarketClockTimeline;
+    value: number;
+    disabled: boolean;
+    labelId: string;
+    onChange: (minutes: number) => void;
+}) {
+    const progress = ((value - timeline.dayStartMinutes) / timeline.totalMinutes) * 100;
+    const clampedProgress = Math.max(0, Math.min(100, progress));
+
+    function setValueFromPointer(event: React.PointerEvent<HTMLDivElement>) {
+        if (disabled) {
+            return;
+        }
+
+        const rect = event.currentTarget.getBoundingClientRect();
+        const pointerRatio = rect.width === 0
+            ? 0
+            : (event.clientX - rect.left) / rect.width;
+        const clampedRatio = Math.max(0, Math.min(1, pointerRatio));
+        const nextMinutes = Math.round(timeline.dayStartMinutes + (timeline.totalMinutes * clampedRatio));
+
+        onChange(clampMinutes(nextMinutes, timeline.dayStartMinutes, timeline.dayEndMinutes));
+    }
+
+    function handlePointerDown(event: React.PointerEvent<HTMLDivElement>) {
+        if (disabled) {
+            return;
+        }
+
+        event.preventDefault();
+        event.currentTarget.setPointerCapture(event.pointerId);
+        setValueFromPointer(event);
+    }
+
+    function handlePointerMove(event: React.PointerEvent<HTMLDivElement>) {
+        if (!event.currentTarget.hasPointerCapture(event.pointerId)) {
+            return;
+        }
+
+        setValueFromPointer(event);
+    }
+
+    function handlePointerUp(event: React.PointerEvent<HTMLDivElement>) {
+        if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+            event.currentTarget.releasePointerCapture(event.pointerId);
+        }
+    }
+
+    function handleKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
+        if (disabled) {
+            return;
+        }
+
+        const movementByKey: Record<string, number> = {
+            ArrowDown: -1,
+            ArrowLeft: -1,
+            ArrowRight: 1,
+            ArrowUp: 1,
+            PageDown: -15,
+            PageUp: 15,
+        };
+
+        if (event.key === "Home") {
+            event.preventDefault();
+            onChange(timeline.dayStartMinutes);
+            return;
+        }
+
+        if (event.key === "End") {
+            event.preventDefault();
+            onChange(timeline.dayEndMinutes);
+            return;
+        }
+
+        const movement = movementByKey[event.key];
+
+        if (movement === undefined) {
+            return;
+        }
+
+        event.preventDefault();
+        onChange(clampMinutes(value + movement, timeline.dayStartMinutes, timeline.dayEndMinutes));
+    }
+
+    return (
+        <div
+            role="slider"
+            tabIndex={disabled ? -1 : 0}
+            aria-labelledby={labelId}
+            aria-disabled={disabled}
+            aria-valuemin={timeline.dayStartMinutes}
+            aria-valuemax={timeline.dayEndMinutes}
+            aria-valuenow={value}
+            aria-valuetext={`${formatClock(value, DISPLAY_CLOCK_FORMAT)} ET`}
+            onPointerDown={handlePointerDown}
+            onPointerMove={handlePointerMove}
+            onPointerUp={handlePointerUp}
+            onPointerCancel={handlePointerUp}
+            onKeyDown={handleKeyDown}
+            className={`${marketClockDisplayFont.className} relative h-8 touch-none outline-none focus-visible:ring-2 focus-visible:ring-orange-300 ${
+                disabled ? "cursor-not-allowed" : "cursor-ew-resize"
+            }`}
+        >
+            <div className="absolute left-0 right-0 top-1/2 h-px -translate-y-1/2 bg-slate-700/90" />
+            <div
+                className="absolute left-0 top-1/2 h-px -translate-y-1/2 bg-orange-400 shadow-[0_0_16px_rgba(251,146,60,0.45)] motion-reduce:transition-none"
+                style={{
+                    width: `${clampedProgress}%`,
+                    transition: "width 180ms ease",
+                }}
+            />
+            <div
+                className="absolute top-1/2 h-5 w-1 -translate-x-1/2 -translate-y-1/2 bg-orange-300 shadow-[0_0_16px_rgba(251,146,60,0.85)] motion-reduce:transition-none"
+                style={{
+                    left: `${clampedProgress}%`,
+                    transition: "left 180ms ease",
+                }}
+            />
         </div>
     );
 }
@@ -645,6 +1031,33 @@ interface TimelineTick {
     label: string | null;
 }
 
+function clampMinutes(minutes: number, minMinutes: number, maxMinutes: number): number {
+    return Math.max(minMinutes, Math.min(minutes, maxMinutes));
+}
+
+function formatDateInputLabel(dateInputValue: string): string {
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateInputValue);
+
+    if (!match) {
+        return "Select simulation date";
+    }
+
+    const year = Number(match[1]);
+    const monthIndex = Number(match[2]) - 1;
+    const day = Number(match[3]);
+
+    if (Number.isNaN(year) || Number.isNaN(monthIndex) || Number.isNaN(day)) {
+        return "Select simulation date";
+    }
+
+    return new Intl.DateTimeFormat("en-US", {
+        weekday: "long",
+        month: "long",
+        day: "numeric",
+        year: "numeric",
+    }).format(new Date(year, monthIndex, day));
+}
+
 function buildTimelineTicks(
     timeline: DerivedMarketClockTimeline,
     displayClockFormat: string
@@ -691,6 +1104,25 @@ function formatTimeZoneLabel(timeZone: string): string {
 
 function getRegularTimelineHeight(timeline: DerivedMarketClockTimeline): number {
     return Math.max(timeline.totalMinutes * 2.8, timeline.segments.length * 96);
+}
+
+function getCompactPhaseLabel(
+    phase: "loading" | "pre" | "active" | "closed",
+    activeSegment: DerivedMarketClockSegment | null
+): string {
+    if (phase === "loading") {
+        return "Syncing";
+    }
+
+    if (phase === "pre") {
+        return "Pre-market";
+    }
+
+    if (phase === "closed") {
+        return "Closed";
+    }
+
+    return activeSegment?.name ?? "Session";
 }
 
 function renderPhaseLabel(
