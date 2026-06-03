@@ -482,10 +482,10 @@ export default function MarketAlphaReport() {
         >
             {/* Header / Back Button */}
             <div className="max-w-7xl mx-auto px-6 pt-10 relative z-50">
-                <Link href="/finance" className="inline-block mb-8">
+                <Link href="/finance/observatory" className="inline-block mb-8">
                     <MagneticButton className="bg-white/5 border-white/10 hover:bg-white/10 px-6 py-3">
                         <span className="flex items-center gap-2 text-sm text-white">
-                            <ArrowLeft className="w-4 h-4" /> Back to Finance
+                            <ArrowLeft className="w-4 h-4" /> Back to Observatory
                         </span>
                     </MagneticButton>
                 </Link>
