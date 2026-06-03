@@ -8,6 +8,7 @@ import {
     Minimize2,
 } from "lucide-react";
 import { MARKET_CLOCK_TITLE } from "./config";
+import { marketClockDisplayFont } from "./fonts";
 import {
     deriveMarketClockTimeline,
     formatClock,
@@ -148,7 +149,10 @@ export default function MarketClockClient() {
                         <AlertTriangle className="h-6 w-6" />
                     </div>
                     <div className="space-y-3">
-                        <h3 id="market-clock-error-title" className="text-2xl font-bold text-white">
+                        <h3
+                            id="market-clock-error-title"
+                            className={`${marketClockDisplayFont.className} text-2xl font-bold tracking-[-0.02em] text-white`}
+                        >
                             {MARKET_CLOCK_TITLE} cannot render this metadata
                         </h3>
                         <p className="text-sm text-slate-300">
@@ -187,11 +191,17 @@ export default function MarketClockClient() {
                     <header className="border-b border-slate-800/90 bg-[#05070B]/95 px-4 py-4 backdrop-blur sm:px-6 lg:px-8">
                         <div className="flex flex-wrap items-start justify-between gap-4">
                             <div className="space-y-2">
-                                <p className="text-xs font-semibold uppercase tracking-[0.24em] text-slate-500">
+                                <p
+                                    className={`${marketClockDisplayFont.className} text-xs font-semibold uppercase tracking-[0.24em] text-slate-500`}
+                                >
                                     Mission Control
                                 </p>
                                 <div className="flex flex-wrap items-center gap-3">
-                                    <h3 className="text-2xl font-black text-white sm:text-3xl">{MARKET_CLOCK_TITLE}</h3>
+                                    <h3
+                                        className={`${marketClockDisplayFont.className} text-2xl font-bold tracking-[-0.02em] text-white sm:text-3xl`}
+                                    >
+                                        {MARKET_CLOCK_TITLE}
+                                    </h3>
                                     <span className="border-l border-slate-800 pl-3 text-sm text-slate-400">
                                         {dayRangeLabel}
                                     </span>
@@ -200,10 +210,14 @@ export default function MarketClockClient() {
 
                             <div className="flex flex-wrap items-center gap-4">
                                 <div className="border-l border-slate-800 pl-4 text-right">
-                                    <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">
+                                    <p
+                                        className={`${marketClockDisplayFont.className} text-xs font-semibold uppercase tracking-[0.2em] text-slate-500`}
+                                    >
                                         Current ET
                                     </p>
-                                    <p className="text-lg font-bold text-white">{nowLabel}</p>
+                                    <p className={`${marketClockDisplayFont.className} text-lg font-bold text-white`}>
+                                        {nowLabel}
+                                    </p>
                                     <p className="text-sm text-slate-400">
                                         {renderPhaseLabel(timelineState.phase, timelineState.activeSegment)}
                                     </p>
@@ -215,7 +229,7 @@ export default function MarketClockClient() {
                                         void exitFitMode();
                                     }}
                                     aria-pressed={viewMode === "fit"}
-                                    className="inline-flex items-center gap-2 border border-slate-700/90 bg-white/[0.03] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-white/[0.08] focus:outline-none focus:ring-2 focus:ring-[#3B82F6] motion-reduce:transition-none"
+                                    className={`${marketClockDisplayFont.className} inline-flex items-center gap-2 border border-slate-700/90 bg-white/[0.03] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-white/[0.08] focus:outline-none focus:ring-2 focus:ring-[#3B82F6] motion-reduce:transition-none`}
                                 >
                                     <Minimize2 className="h-4 w-4" />
                                     Exit fit view
@@ -248,11 +262,17 @@ export default function MarketClockClient() {
                     <section className="border-b border-slate-800/80 pb-5">
                         <div className="flex flex-wrap items-end justify-between gap-5">
                             <div className="max-w-3xl space-y-3">
-                                <p className="text-xs font-semibold uppercase tracking-[0.24em] text-slate-500">
+                                <p
+                                    className={`${marketClockDisplayFont.className} text-xs font-semibold uppercase tracking-[0.24em] text-slate-500`}
+                                >
                                     {timeline.meta.title}
                                 </p>
                                 <div className="flex flex-wrap items-center gap-3">
-                                    <h3 className="text-2xl font-black text-white sm:text-3xl">{MARKET_CLOCK_TITLE}</h3>
+                                    <h3
+                                        className={`${marketClockDisplayFont.className} text-2xl font-bold tracking-[-0.02em] text-white sm:text-3xl`}
+                                    >
+                                        {MARKET_CLOCK_TITLE}
+                                    </h3>
                                     <span className="border-l border-slate-800 pl-3 text-sm text-slate-400">
                                         {dayRangeLabel}
                                     </span>
@@ -264,10 +284,14 @@ export default function MarketClockClient() {
 
                             <div className="flex flex-wrap items-end gap-5">
                                 <div className="border-l border-slate-800 pl-4">
-                                    <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">
+                                    <p
+                                        className={`${marketClockDisplayFont.className} text-xs font-semibold uppercase tracking-[0.2em] text-slate-500`}
+                                    >
                                         Current ET
                                     </p>
-                                    <p className="text-lg font-bold text-white">{nowLabel}</p>
+                                    <p className={`${marketClockDisplayFont.className} text-lg font-bold text-white`}>
+                                        {nowLabel}
+                                    </p>
                                     <p className="text-sm text-slate-400">
                                         {renderPhaseLabel(timelineState.phase, timelineState.activeSegment)}
                                     </p>
@@ -280,7 +304,7 @@ export default function MarketClockClient() {
                                     }}
                                     aria-controls="market-clock-regular-timeline"
                                     aria-pressed={false}
-                                    className="inline-flex items-center gap-2 border border-slate-700/90 bg-white/[0.03] px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-white/[0.08] focus:outline-none focus:ring-2 focus:ring-[#3B82F6] motion-reduce:transition-none"
+                                    className={`${marketClockDisplayFont.className} inline-flex items-center gap-2 border border-slate-700/90 bg-white/[0.03] px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-white/[0.08] focus:outline-none focus:ring-2 focus:ring-[#3B82F6] motion-reduce:transition-none`}
                                 >
                                     <Maximize2 className="h-4 w-4" />
                                     Fit view
@@ -288,7 +312,9 @@ export default function MarketClockClient() {
                             </div>
                         </div>
 
-                        <div className="mt-4 flex flex-wrap items-center gap-4 text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
+                        <div
+                            className={`${marketClockDisplayFont.className} mt-4 flex flex-wrap items-center gap-4 text-xs font-semibold uppercase tracking-[0.18em] text-slate-500`}
+                        >
                             <span className="inline-flex items-center gap-2">
                                 <Clock3 className="h-3.5 w-3.5" />
                                 {timeline.meta.timezone}
@@ -443,7 +469,9 @@ function TimelineSurface({
                 >
                     <div className="absolute inset-x-0 border-t border-dashed border-[#93C5FD]/90" />
                     <div className="absolute -left-1.5 -top-1.5 h-3 w-3 rounded-full border border-[#05070B] bg-[#3B82F6]" />
-                    <span className="absolute right-3 top-0 -translate-y-1/2 bg-[#05070B] px-2 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#93C5FD] sm:text-[11px]">
+                    <span
+                        className={`${marketClockDisplayFont.className} absolute right-3 top-0 -translate-y-1/2 bg-[#05070B] px-2 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#93C5FD] sm:text-[11px]`}
+                    >
                         {nowLabel}
                     </span>
                 </div>
@@ -511,10 +539,14 @@ function TimelineSegmentBlock({
             <div className="flex h-full min-h-0 flex-col justify-between border-b border-slate-900/90 px-3 py-2 sm:px-4 sm:py-3">
                 <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                        <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-400">
+                        <p
+                            className={`${marketClockDisplayFont.className} text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-400`}
+                        >
                             {formatClock(segment.startMinutes, timeline.meta.clockFormat)} - {formatClock(segment.endMinutes, timeline.meta.clockFormat)} ET
                         </p>
-                        <h4 className="truncate text-sm font-bold text-white sm:text-base">
+                        <h4
+                            className={`${marketClockDisplayFont.className} truncate text-sm font-semibold tracking-[-0.01em] text-white sm:text-base`}
+                        >
                             {segment.name}
                         </h4>
                     </div>
@@ -528,7 +560,7 @@ function TimelineSegmentBlock({
                             />
                         ) : null}
                         <span
-                            className="shrink-0 text-[10px] font-semibold uppercase tracking-[0.18em]"
+                            className={`${marketClockDisplayFont.className} shrink-0 text-[10px] font-semibold uppercase tracking-[0.18em]`}
                             style={{ color: segment.categoryMeta.color }}
                             title={segment.categoryMeta.desc}
                         >
@@ -543,7 +575,9 @@ function TimelineSegmentBlock({
                             {segment.description}
                         </p>
                         {localRange && (variant === "regular" || segment.durationMinutes >= 60) ? (
-                            <p className="mt-2 text-[11px] text-slate-500">
+                            <p
+                                className={`${marketClockDisplayFont.className} mt-2 text-[11px] uppercase tracking-[0.14em] text-slate-500`}
+                            >
                                 Local: {localRange}
                             </p>
                         ) : null}
@@ -575,7 +609,9 @@ function TimeRail({
                     aria-hidden="true"
                 >
                     {tick.label ? (
-                        <span className="absolute right-3 -translate-y-1/2 text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-500 sm:text-xs">
+                        <span
+                            className={`${marketClockDisplayFont.className} absolute right-3 -translate-y-1/2 text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-500 sm:text-xs`}
+                        >
                             {tick.label}
                         </span>
                     ) : null}
