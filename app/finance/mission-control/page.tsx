@@ -3,8 +3,13 @@
 import React from "react";
 import Link from "next/link";
 import { Inter } from "next/font/google";
-import { ArrowLeft, Crosshair } from "lucide-react";
+import { ArrowLeft, ArrowRight, Clock3 } from "lucide-react";
 import MagneticButton from "@/components/ui/MagneticButton";
+import {
+    MARKET_CLOCK_DESCRIPTION,
+    MARKET_CLOCK_ROUTE,
+    MARKET_CLOCK_TITLE,
+} from "@/app/finance/mission-control/market-clock/config";
 
 const inter = Inter({ subsets: ["latin"] });
 
@@ -30,22 +35,33 @@ export default function MissionControlLandingPage() {
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-                    <div className="md:col-span-2 lg:col-span-3 relative bg-[#1E293B] border border-slate-700/50 rounded-2xl overflow-hidden">
+                    <Link
+                        href={MARKET_CLOCK_ROUTE}
+                        className="group block relative bg-[#1E293B] border border-slate-700/50 rounded-2xl overflow-hidden hover:border-[#3B82F6]/50 transition-all duration-300 hover:shadow-2xl hover:shadow-[#3B82F6]/10 hover:-translate-y-1"
+                    >
                         <div className="h-48 bg-gradient-to-br from-[#0B1120] to-[#1e3a8a] relative p-6 flex flex-col justify-end">
                             <div className="absolute top-4 right-4 bg-[#10B981] text-[#0B1120] text-[10px] font-bold px-2 py-1 rounded uppercase tracking-wider">
-                                Standby
+                                Live Module
                             </div>
-                            <Crosshair className="w-12 h-12 text-[#3B82F6] opacity-20 absolute top-6 left-6" />
+                            <Clock3 className="w-12 h-12 text-[#3B82F6] opacity-20 absolute top-6 left-6" />
                         </div>
                         <div className="p-8">
-                            <h3 className="text-xl font-bold text-white mb-2">Modules coming soon</h3>
-                            <p className="text-slate-400 text-sm max-w-2xl">
-                                This branch is reserved for live trading modules and operational
-                                playbooks. The grid is in place and ready for future cards.
+                            <h3 className="text-xl font-bold text-white mb-2 group-hover:text-[#3B82F6] transition-colors">
+                                {MARKET_CLOCK_TITLE}
+                            </h3>
+                            <p className="text-slate-400 text-sm mb-6 line-clamp-2">
+                                {MARKET_CLOCK_DESCRIPTION}
                             </p>
+                            <div className="flex items-center text-[#3B82F6] text-sm font-bold uppercase tracking-wide gap-2">
+                                Open Module <ArrowRight className="w-4 h-4" />
+                            </div>
                         </div>
-                    </div>
+                    </Link>
                 </div>
+
+                <p className="mt-8 text-sm text-slate-500">
+                    More Mission Control modules can plug into this grid over time without changing the page layout.
+                </p>
             </main>
 
             <footer className="text-center py-12 text-slate-600 text-sm border-t border-slate-800">
