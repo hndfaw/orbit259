@@ -1,10 +1,12 @@
 import rawTradingDayMetadata from "@/data/timeline.json";
 
 export interface MarketClockMeta {
+    schemaVersion?: number;
     title: string;
     timezone: string;
     clockFormat: string;
     note?: string;
+    changelog?: string[];
 }
 
 export interface MarketClockCategory {
@@ -19,6 +21,7 @@ export interface MarketClockSegment {
     start: string;
     category: string;
     description: string;
+    explainer?: string;
     inferred: boolean;
     flag: string | null;
 }
@@ -258,6 +261,73 @@ export function getCurrentDateInputValueInTimeZone(timeZone: string): string {
         String(dateParts.month).padStart(2, "0"),
         String(dateParts.day).padStart(2, "0"),
     ].join("-");
+}
+
+export function formatZonedClockFromSourceMinutes(
+    minutesSinceMidnight: number,
+    sourceTimeZone: string,
+    displayTimeZone: string,
+    clockFormat: string,
+    options: { includeTimeZone?: boolean } = {}
+): string {
+    const includeTimeZone = options.includeTimeZone ?? true;
+
+    if (sourceTimeZone === displayTimeZone && sourceTimeZone === "America/New_York") {
+        return includeTimeZone
+            ? `${formatClock(minutesSinceMidnight, clockFormat)} ET`
+            : formatClock(minutesSinceMidnight, clockFormat);
+    }
+
+    const sourceDate = getDatePartsInTimeZone(new Date(), sourceTimeZone);
+    const zonedDate = zonedTimeToUtc(
+        sourceDate,
+        Math.floor(minutesSinceMidnight / 60),
+        minutesSinceMidnight % 60,
+        sourceTimeZone
+    );
+    const formatter = new Intl.DateTimeFormat("en-US", {
+        timeZone: displayTimeZone,
+        hour: clockFormat === "HH:MM" ? "2-digit" : "numeric",
+        minute: "2-digit",
+        hour12: clockFormat !== "HH:MM",
+        timeZoneName: "short",
+    });
+    const parts = formatter.formatToParts(zonedDate);
+    const hour = parts.find((part) => part.type === "hour")?.value ?? "0";
+    const minute = parts.find((part) => part.type === "minute")?.value ?? "00";
+    const dayPeriod = parts.find((part) => part.type === "dayPeriod")?.value;
+    const timeZoneName = parts.find((part) => part.type === "timeZoneName")?.value ?? displayTimeZone;
+    const timeLabel = clockFormat === "HH:MM"
+        ? `${hour}:${minute}`
+        : `${hour}:${minute}${dayPeriod ? ` ${dayPeriod}` : ""}`;
+
+    return includeTimeZone ? `${timeLabel} ${timeZoneName}` : timeLabel;
+}
+
+export function formatClockRangeForDisplay(
+    startMinutes: number,
+    endMinutes: number,
+    sourceTimeZone: string,
+    displayTimeZone: string,
+    clockFormat: string,
+    options: { includeTimeZone?: boolean } = {}
+): string {
+    const startLabel = formatZonedClockFromSourceMinutes(
+        startMinutes,
+        sourceTimeZone,
+        displayTimeZone,
+        clockFormat,
+        options
+    );
+    const endLabel = formatZonedClockFromSourceMinutes(
+        endMinutes,
+        sourceTimeZone,
+        displayTimeZone,
+        clockFormat,
+        options
+    );
+
+    return `${startLabel} - ${endLabel}`;
 }
 
 export function getMarketClockPhase(
