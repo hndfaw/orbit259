@@ -4,7 +4,7 @@ import React, { useEffect, useRef, useState } from "react";
 import {
     AlertTriangle,
     Clock3,
-    Info,
+    CircleHelp,
     Maximize2,
     Minimize2,
     Settings2,
@@ -12,6 +12,7 @@ import {
 import { MARKET_CLOCK_TITLE } from "./config";
 import { marketClockDisplayFont } from "./fonts";
 import {
+    deriveMarketClockAnnotationLayers,
     deriveMarketClockTimeline,
     formatClockRangeForDisplay,
     formatZonedClockFromSourceMinutes,
@@ -21,12 +22,19 @@ import {
     getMarkerRatio,
     getMarketClockPhase,
     hexToRgba,
+    marketClockAnnotationLayerMetadata,
     tradingDayMetadata,
+    type DerivedMarketClockAnnotation,
+    type DerivedMarketClockAnnotationLayer,
+    type DerivedMarketClockRule,
     type DerivedMarketClockSegment,
     type DerivedMarketClockTimeline,
 } from "./timeline-utils";
 
 const timelineResult = deriveMarketClockTimeline(tradingDayMetadata);
+const annotationLayers = timelineResult.ok
+    ? deriveMarketClockAnnotationLayers(marketClockAnnotationLayerMetadata, timelineResult.data)
+    : [];
 const TICK_INTERVAL_MINUTES = 30;
 const SEGMENT_SEPARATOR_COLOR = "rgba(71, 85, 105, 0.34)";
 const INACTIVE_SEGMENT_FILL_COLOR = "rgba(30, 41, 59, 0.44)";
@@ -34,6 +42,9 @@ const INACTIVE_SEGMENT_RAIL_COLOR = "rgba(100, 116, 139, 0.7)";
 const INACTIVE_SEGMENT_LABEL_COLOR = "rgba(148, 163, 184, 0.7)";
 const TIMELINE_SURFACE_COLOR = "#090D13";
 const PAGE_SURFACE_COLOR = "#0F172A";
+const ACTIVE_LAYER_CONTENT_OPACITY = 1;
+const INACTIVE_LAYER_CONTENT_OPACITY = 0.42;
+const EMPTY_LAYER_CONTENT_OPACITY = 0.22;
 const DISPLAY_CLOCK_FORMAT = "h:mm A";
 const DISPLAY_CLOCK_FORMAT_LABEL = "12H Clock";
 const HEADER_BUTTON_BASE_CLASS = `${marketClockDisplayFont.className} group relative inline-flex h-10 w-10 items-center justify-center border text-sm font-semibold transition-colors focus:outline-none focus:ring-2 motion-reduce:transition-none`;
@@ -53,6 +64,9 @@ export default function MarketClockClient() {
     );
     const [simulationDate, setSimulationDate] = useState("");
     const [displayTimeZoneMode, setDisplayTimeZoneMode] = useState<DisplayTimeZoneMode>("market");
+    const [enabledLayerIds, setEnabledLayerIds] = useState<Set<string>>(
+        () => new Set(annotationLayers.map((layer) => layer.id))
+    );
     const [viewerTimeZone, setViewerTimeZone] = useState<string | null>(null);
     const fullscreenRef = useRef<HTMLDivElement | null>(null);
     const segmentRefs = useRef<Record<string, HTMLDivElement | null>>({});
@@ -268,6 +282,21 @@ export default function MarketClockClient() {
     const settingsPanelId = viewMode === "fit"
         ? "market-clock-fit-settings"
         : "market-clock-regular-settings";
+    const activeAnnotationLayers = annotationLayers.filter((layer) => enabledLayerIds.has(layer.id));
+
+    function toggleAnnotationLayer(layerId: string) {
+        setEnabledLayerIds((currentLayerIds) => {
+            const nextLayerIds = new Set(currentLayerIds);
+
+            if (nextLayerIds.has(layerId)) {
+                nextLayerIds.delete(layerId);
+            } else {
+                nextLayerIds.add(layerId);
+            }
+
+            return nextLayerIds;
+        });
+    }
 
     function handleSimulationToggle(enabled: boolean) {
         if (enabled) {
@@ -315,6 +344,12 @@ export default function MarketClockClient() {
                                 <TimeZoneBadge
                                     label={displayTimeZoneLabel}
                                     detail={displayTimeZoneDetail}
+                                />
+                                <LayerToggleGroup
+                                    layers={annotationLayers}
+                                    enabledLayerIds={enabledLayerIds}
+                                    onToggle={toggleAnnotationLayer}
+                                    compact
                                 />
                             </div>
 
@@ -382,6 +417,9 @@ export default function MarketClockClient() {
                                 onDisplayTimeZoneModeChange={setDisplayTimeZoneMode}
                             />
                         ) : null}
+
+                        <LayerWarningStrip layers={activeAnnotationLayers} compact />
+                        <SessionRulesStrip layers={activeAnnotationLayers} compact />
                     </header>
 
                     <div className="min-h-0 flex-1 overflow-hidden py-3 sm:py-4">
@@ -397,6 +435,7 @@ export default function MarketClockClient() {
                             sourceTimeZone={marketTimeZone}
                             displayTimeZone={displayTimeZone}
                             simulationEnabled={simulationEnabled}
+                            activeAnnotationLayers={activeAnnotationLayers}
                             onSimulationMinutesChange={setSimulationMinutes}
                         />
                     </div>
@@ -437,6 +476,11 @@ export default function MarketClockClient() {
                                     <TimeZoneBadge
                                         label={displayTimeZoneLabel}
                                         detail={displayTimeZoneDetail}
+                                    />
+                                    <LayerToggleGroup
+                                        layers={annotationLayers}
+                                        enabledLayerIds={enabledLayerIds}
+                                        onToggle={toggleAnnotationLayer}
                                     />
                                 </div>
                             </div>
@@ -507,6 +551,9 @@ export default function MarketClockClient() {
                         ) : null}
                     </section>
 
+                    <LayerWarningStrip layers={activeAnnotationLayers} />
+                    <SessionRulesStrip layers={activeAnnotationLayers} />
+
                     <TimelineBoard
                         variant="regular"
                         timeline={timeline}
@@ -520,6 +567,7 @@ export default function MarketClockClient() {
                         sourceTimeZone={marketTimeZone}
                         displayTimeZone={displayTimeZone}
                         simulationEnabled={simulationEnabled}
+                        activeAnnotationLayers={activeAnnotationLayers}
                         onSimulationMinutesChange={setSimulationMinutes}
                     />
 
@@ -589,6 +637,128 @@ function HeaderButtonTooltip({ label }: { label: string }) {
         >
             {label}
         </span>
+    );
+}
+
+function LayerToggleGroup({
+    layers,
+    enabledLayerIds,
+    onToggle,
+    compact = false,
+}: {
+    layers: DerivedMarketClockAnnotationLayer[];
+    enabledLayerIds: Set<string>;
+    onToggle: (layerId: string) => void;
+    compact?: boolean;
+}) {
+    if (layers.length === 0) {
+        return null;
+    }
+
+    return (
+        <div className={`flex flex-wrap items-center ${compact ? "gap-1.5" : "gap-2"}`} aria-label="Annotation layers">
+            {layers.map((layer) => {
+                const enabled = enabledLayerIds.has(layer.id);
+
+                return (
+                    <button
+                        key={layer.id}
+                        type="button"
+                        aria-pressed={enabled}
+                        onClick={() => {
+                            onToggle(layer.id);
+                        }}
+                        className={`${marketClockDisplayFont.className} inline-flex items-center gap-2 border px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] transition-colors focus:outline-none focus:ring-2 motion-reduce:transition-none ${
+                            enabled
+                                ? "text-white"
+                                : "border-slate-800/90 bg-white/[0.02] text-slate-500 hover:bg-white/[0.05]"
+                        }`}
+                        style={enabled
+                            ? {
+                                borderColor: hexToRgba(layer.color, 0.55),
+                                backgroundColor: hexToRgba(layer.color, 0.12),
+                                boxShadow: `0 0 20px ${hexToRgba(layer.color, 0.06)}`,
+                            }
+                            : undefined}
+                    >
+                        <span
+                            className="h-2 w-2 rounded-full"
+                            style={{ backgroundColor: enabled ? layer.color : "rgba(100, 116, 139, 0.7)" }}
+                            aria-hidden="true"
+                        />
+                        {layer.label}
+                    </button>
+                );
+            })}
+        </div>
+    );
+}
+
+function LayerWarningStrip({
+    layers,
+    compact = false,
+}: {
+    layers: DerivedMarketClockAnnotationLayer[];
+    compact?: boolean;
+}) {
+    const warnings = layers.flatMap((layer) => layer.warnings);
+
+    if (warnings.length === 0) {
+        return null;
+    }
+
+    return (
+        <div
+            className={`${compact ? "mt-2 px-3 py-2 text-[10px]" : "border border-amber-300/30 bg-amber-400/10 px-4 py-3 text-xs"} ${marketClockDisplayFont.className} flex flex-wrap items-center gap-2 font-semibold uppercase tracking-[0.14em] text-amber-100`}
+            role="status"
+        >
+            <AlertTriangle className="h-4 w-4 text-amber-200" />
+            {warnings.map((warning) => (
+                <span
+                    key={`${warning.layerLabel}-${warning.kind}-${warning.title}-${warning.segmentId}`}
+                    className="border border-amber-200/20 bg-amber-200/10 px-2 py-1"
+                >
+                    {warning.layerLabel} {warning.kind} &ldquo;{warning.title}&rdquo; points to missing segment &ldquo;{warning.segmentId}&rdquo;
+                </span>
+            ))}
+        </div>
+    );
+}
+
+function SessionRulesStrip({
+    layers,
+    compact = false,
+}: {
+    layers: DerivedMarketClockAnnotationLayer[];
+    compact?: boolean;
+}) {
+    const sessionRules = layers.flatMap((layer) => layer.sessionRules);
+
+    if (sessionRules.length === 0) {
+        return null;
+    }
+
+    return (
+        <div
+            className={`${marketClockDisplayFont.className} ${compact ? "mt-2 gap-2 px-3 py-2 text-[10px]" : "gap-3 border border-slate-700/80 bg-white/[0.03] px-4 py-3 text-xs"} flex flex-wrap items-center font-semibold uppercase tracking-[0.14em] text-slate-200`}
+            aria-label="Session-wide layer rules"
+        >
+            {sessionRules.map((rule) => (
+                <div
+                    key={`${rule.layerId}-${rule.title}`}
+                    className="flex min-w-0 items-center gap-2 border border-slate-700/70 bg-[#090D13]/70 px-2.5 py-1.5"
+                    style={{ boxShadow: `inset 2px 0 0 ${rule.layerColor}` }}
+                >
+                    <span style={{ color: rule.layerColor }}>{rule.layerLabel}</span>
+                    <span className="text-slate-500">Rule</span>
+                    <span className="text-slate-100">{rule.title}</span>
+                    <span className={`${compact ? "hidden lg:inline" : ""} normal-case tracking-normal text-slate-400`}>
+                        {rule.body}
+                    </span>
+                    {rule.flag ? <LayerFlagMarker flag={rule.flag} color={rule.layerColor} label={`${rule.title} flag`} /> : null}
+                </div>
+            ))}
+        </div>
     );
 }
 
@@ -779,6 +949,7 @@ function TimelineBoard({
     sourceTimeZone,
     displayTimeZone,
     simulationEnabled,
+    activeAnnotationLayers,
     onSimulationMinutesChange,
 }: {
     variant: "regular" | "fit";
@@ -793,6 +964,7 @@ function TimelineBoard({
     sourceTimeZone: string;
     displayTimeZone: string;
     simulationEnabled: boolean;
+    activeAnnotationLayers: DerivedMarketClockAnnotationLayer[];
     onSimulationMinutesChange: (minutes: number) => void;
 }) {
     const boardHeightStyle = explicitHeight ? { height: `${explicitHeight}px` } : undefined;
@@ -827,6 +999,7 @@ function TimelineBoard({
                             sourceTimeZone={sourceTimeZone}
                             displayTimeZone={displayTimeZone}
                             simulationEnabled={simulationEnabled}
+                            activeAnnotationLayers={activeAnnotationLayers}
                             onSimulationMinutesChange={onSimulationMinutesChange}
                         />
                     </div>
@@ -848,6 +1021,7 @@ function TimelineBoard({
                             sourceTimeZone={sourceTimeZone}
                             displayTimeZone={displayTimeZone}
                             simulationEnabled={simulationEnabled}
+                            activeAnnotationLayers={activeAnnotationLayers}
                             onSimulationMinutesChange={onSimulationMinutesChange}
                         />
                     </div>
@@ -868,6 +1042,7 @@ function TimelineSurface({
     sourceTimeZone,
     displayTimeZone,
     simulationEnabled,
+    activeAnnotationLayers,
     onSimulationMinutesChange,
 }: {
     variant: "regular" | "fit";
@@ -880,12 +1055,14 @@ function TimelineSurface({
     sourceTimeZone: string;
     displayTimeZone: string;
     simulationEnabled: boolean;
+    activeAnnotationLayers: DerivedMarketClockAnnotationLayer[];
     onSimulationMinutesChange: (minutes: number) => void;
 }) {
     const firstSegment = timeline.segments[0] ?? null;
     const hasOpeningBuffer = Boolean(firstSegment && firstSegment.startMinutes > timeline.dayStartMinutes);
     const surfaceRef = useRef<HTMLDivElement | null>(null);
     const [activeExplainer, setActiveExplainer] = useState<ExplainerOverlayState | null>(null);
+    const [activeLayerOverlay, setActiveLayerOverlay] = useState<LayerOverlayState | null>(null);
 
     function showExplainer(
         segment: DerivedMarketClockSegment,
@@ -904,12 +1081,41 @@ function TimelineSurface({
             : triggerRect.right - surfaceRect.left - tooltipWidth;
         const left = clampNumber(preferredLeft, 12, Math.max(12, surfaceRect.width - tooltipWidth - 12));
 
+        setActiveLayerOverlay(null);
         setActiveExplainer({
             id: segment.id,
             segmentName: segment.name,
             explainer: segment.explainer,
             left,
             top: triggerRect.bottom - surfaceRect.top + 8,
+            width: tooltipWidth,
+        });
+    }
+
+    function showLayerOverlay(
+        segment: DerivedMarketClockSegment,
+        layerContent: SegmentLayerContent[],
+        triggerElement: HTMLElement
+    ) {
+        if (layerContent.length === 0 || !surfaceRef.current) {
+            return;
+        }
+
+        const surfaceRect = surfaceRef.current.getBoundingClientRect();
+        const triggerRect = triggerElement.getBoundingClientRect();
+        const tooltipWidth = Math.max(220, Math.min(360, surfaceRect.width - 24));
+        const preferredLeft = triggerRect.left - surfaceRect.left - tooltipWidth - 12;
+        const left = clampNumber(preferredLeft, 12, Math.max(12, surfaceRect.width - tooltipWidth - 12));
+        const preferredTop = triggerRect.top - surfaceRect.top;
+        const top = clampNumber(preferredTop, 12, Math.max(12, surfaceRect.height - 280));
+
+        setActiveExplainer(null);
+        setActiveLayerOverlay({
+            id: segment.id,
+            segmentName: segment.name,
+            layerContent,
+            left,
+            top,
             width: tooltipWidth,
         });
     }
@@ -1035,28 +1241,41 @@ function TimelineSurface({
                 </div>
             ) : null}
 
-            {timeline.segments.map((segment, index) => (
-                <TimelineSegmentBlock
-                    key={`${variant}-${segment.id}`}
-                    segment={segment}
-                    variant={variant}
-                    timeline={timeline}
-                    isActive={timelineState.activeSegment?.id === segment.id}
-                    isLastSegment={index === timeline.segments.length - 1}
-                    sourceTimeZone={sourceTimeZone}
-                    displayTimeZone={displayTimeZone}
-                    onShowExplainer={showExplainer}
-                    onHideExplainer={() => {
-                        setActiveExplainer(null);
-                    }}
-                    refCallback={(node) => {
-                        refMap.current[segment.id] = node;
-                    }}
-                />
-            ))}
+            {timeline.segments.map((segment, index) => {
+                const segmentLayerContent = getSegmentLayerContent(activeAnnotationLayers, segment.id);
+
+                return (
+                    <TimelineSegmentBlock
+                        key={`${variant}-${segment.id}`}
+                        segment={segment}
+                        variant={variant}
+                        timeline={timeline}
+                        isActive={timelineState.activeSegment?.id === segment.id}
+                        isLastSegment={index === timeline.segments.length - 1}
+                        sourceTimeZone={sourceTimeZone}
+                        displayTimeZone={displayTimeZone}
+                        layerContent={segmentLayerContent}
+                        onShowExplainer={showExplainer}
+                        onHideExplainer={() => {
+                            setActiveExplainer(null);
+                        }}
+                        onShowLayerOverlay={showLayerOverlay}
+                        onHideLayerOverlay={() => {
+                            setActiveLayerOverlay(null);
+                        }}
+                        refCallback={(node) => {
+                            refMap.current[segment.id] = node;
+                        }}
+                    />
+                );
+            })}
 
             {activeExplainer ? (
                 <SegmentExplainerOverlay tooltip={activeExplainer} />
+            ) : null}
+
+            {activeLayerOverlay ? (
+                <LayerOverlay tooltip={activeLayerOverlay} />
             ) : null}
         </div>
     );
@@ -1072,6 +1291,26 @@ interface ExplainerOverlayState {
     top: number;
     width: number;
 }
+
+interface SegmentLayerContent {
+    layer: Pick<DerivedMarketClockAnnotationLayer, "id" | "label" | "color">;
+    annotations: DerivedMarketClockAnnotation[];
+    rules: DerivedMarketClockRule[];
+}
+
+interface LayerOverlayState {
+    id: string;
+    segmentName: string;
+    layerContent: SegmentLayerContent[];
+    left: number;
+    top: number;
+    width: number;
+}
+
+type SegmentLayerContentItem =
+    | { id: string; kind: "annotation"; annotation: DerivedMarketClockAnnotation }
+    | { id: string; kind: "rule"; rule: DerivedMarketClockRule }
+    | { id: string; kind: "empty"; layer: SegmentLayerContent["layer"] };
 
 function TimelineEmptyBufferBlock({
     timeline,
@@ -1104,8 +1343,11 @@ function TimelineSegmentBlock({
     isLastSegment,
     sourceTimeZone,
     displayTimeZone,
+    layerContent,
     onShowExplainer,
     onHideExplainer,
+    onShowLayerOverlay,
+    onHideLayerOverlay,
     refCallback,
 }: {
     segment: DerivedMarketClockSegment;
@@ -1115,12 +1357,19 @@ function TimelineSegmentBlock({
     isLastSegment: boolean;
     sourceTimeZone: string;
     displayTimeZone: string;
+    layerContent: SegmentLayerContent[];
     onShowExplainer: (
         segment: DerivedMarketClockSegment,
         triggerElement: HTMLElement,
         placement: ExplainerPlacement
     ) => void;
     onHideExplainer: () => void;
+    onShowLayerOverlay: (
+        segment: DerivedMarketClockSegment,
+        layerContent: SegmentLayerContent[],
+        triggerElement: HTMLElement
+    ) => void;
+    onHideLayerOverlay: () => void;
     refCallback: (node: HTMLDivElement | null) => void;
 }) {
     const topRatio = (segment.startMinutes - timeline.dayStartMinutes) / timeline.totalMinutes;
@@ -1129,9 +1378,12 @@ function TimelineSegmentBlock({
     const fitView = variant === "fit";
     const compact = segment.durationMinutes <= 30;
     const medium = segment.durationMinutes > 30 && segment.durationMinutes < 60;
+    const hasLayerContent = layerContent.length > 0;
     const bodyClassName = fitView
         ? `flex h-full min-h-0 flex-col overflow-hidden ${compact ? "justify-center gap-0.5 px-3 py-1.5 sm:px-5 sm:py-2" : "justify-start gap-1 px-3 py-2 sm:gap-2 sm:px-5 sm:py-3 lg:px-6"}`
-        : "flex h-full min-h-0 flex-col justify-between overflow-hidden px-3 py-2 sm:px-4 sm:py-3";
+        : hasLayerContent
+            ? "h-full min-h-0 overflow-hidden px-3 py-2 sm:px-4 sm:py-3"
+            : "flex h-full min-h-0 flex-col justify-between overflow-hidden px-3 py-2 sm:px-4 sm:py-3";
     const timeClassName = fitView
         ? `${marketClockDisplayFont.className} text-[9px] font-semibold uppercase tracking-[0.14em] text-slate-400 sm:text-[clamp(0.64rem,0.95vh,0.78rem)]`
         : `${marketClockDisplayFont.className} text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-400`;
@@ -1161,72 +1413,127 @@ function TimelineSegmentBlock({
             }}
         >
             <div className={bodyClassName}>
-                <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                        <p
-                            className={timeClassName}
-                        >
-                            {formatClockRangeForDisplay(
-                                segment.startMinutes,
-                                segment.endMinutes,
-                                sourceTimeZone,
-                                displayTimeZone,
-                                DISPLAY_CLOCK_FORMAT,
-                                { includeTimeZone: false }
-                            )}
-                        </p>
-                        <div className="flex min-w-0 items-center gap-2">
-                            <h4
-                                className={titleClassName}
-                            >
-                                {segment.name}
-                            </h4>
-                            {fitView && segment.explainer ? (
-                                <SegmentExplainerTrigger
-                                    segment={segment}
-                                    placement="left"
-                                    onShowExplainer={onShowExplainer}
-                                    onHideExplainer={onHideExplainer}
-                                />
-                            ) : null}
+                {hasLayerContent ? (
+                    <div className="grid h-full min-h-0 grid-cols-[minmax(150px,0.32fr)_minmax(0,1fr)] gap-3">
+                        <div className="flex min-h-0 min-w-0 flex-col justify-between overflow-hidden">
+                            <div className="flex items-start justify-between gap-3">
+                                <div className="min-w-0">
+                                    <p className={timeClassName}>
+                                        {formatClockRangeForDisplay(
+                                            segment.startMinutes,
+                                            segment.endMinutes,
+                                            sourceTimeZone,
+                                            displayTimeZone,
+                                            DISPLAY_CLOCK_FORMAT,
+                                            { includeTimeZone: false }
+                                        )}
+                                    </p>
+                                    <div className="flex min-w-0 items-center gap-2">
+                                        <h4 className={titleClassName}>
+                                            {segment.name}
+                                        </h4>
+                                        {segment.explainer ? (
+                                            <SegmentExplainerTrigger
+                                                segment={segment}
+                                                placement="right"
+                                                onShowExplainer={onShowExplainer}
+                                                onHideExplainer={onHideExplainer}
+                                            />
+                                        ) : null}
+                                    </div>
+                                </div>
+                                <span
+                                    className={`${marketClockDisplayFont.className} shrink-0 text-[10px] font-semibold uppercase tracking-[0.18em]`}
+                                    style={{ color: isActive ? segment.categoryMeta.color : INACTIVE_SEGMENT_LABEL_COLOR }}
+                                    title={segment.categoryMeta.desc}
+                                >
+                                    {segment.categoryMeta.label}
+                                </span>
+                            </div>
+                            <p className={`${descriptionClassName} ${compact ? "line-clamp-1" : ""}`}>
+                                {segment.description}
+                            </p>
                         </div>
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                        {!fitView && segment.explainer ? (
-                            <SegmentExplainerTrigger
-                                segment={segment}
-                                placement="right"
-                                onShowExplainer={onShowExplainer}
-                                onHideExplainer={onHideExplainer}
-                            />
-                        ) : null}
-                        <span
-                            className={`${marketClockDisplayFont.className} ${fitView ? "hidden sm:inline" : ""} shrink-0 text-[10px] font-semibold uppercase tracking-[0.18em]`}
-                            style={{ color: isActive ? segment.categoryMeta.color : INACTIVE_SEGMENT_LABEL_COLOR }}
-                            title={segment.categoryMeta.desc}
-                        >
-                            {segment.categoryMeta.label}
-                        </span>
-                    </div>
-                </div>
-
-                {fitView ? (
-                    <div className="min-h-0">
-                        <p className={descriptionClassName}>
-                            {segment.description}
-                        </p>
-                    </div>
-                ) : !compact ? (
-                    <div className="min-h-0">
-                        <p className={descriptionClassName}>
-                            {segment.description}
-                        </p>
+                        <SegmentLayerContentList
+                            layerContent={layerContent}
+                            compact={compact}
+                            isSegmentActive={isActive}
+                        />
                     </div>
                 ) : (
-                    <div className="flex items-center justify-between gap-3 text-xs text-slate-300">
-                        <span className="truncate">{segment.description}</span>
-                    </div>
+                    <>
+                        <div className="flex items-start justify-between gap-3">
+                            <div className="min-w-0">
+                                <p className={timeClassName}>
+                                    {formatClockRangeForDisplay(
+                                        segment.startMinutes,
+                                        segment.endMinutes,
+                                        sourceTimeZone,
+                                        displayTimeZone,
+                                        DISPLAY_CLOCK_FORMAT,
+                                        { includeTimeZone: false }
+                                    )}
+                                </p>
+                                <div className="flex min-w-0 items-center gap-2">
+                                    <h4 className={titleClassName}>
+                                        {segment.name}
+                                    </h4>
+                                    {fitView && segment.explainer ? (
+                                        <SegmentExplainerTrigger
+                                            segment={segment}
+                                            placement="left"
+                                            onShowExplainer={onShowExplainer}
+                                            onHideExplainer={onHideExplainer}
+                                        />
+                                    ) : null}
+                                </div>
+                            </div>
+
+                            <div className="flex items-center gap-2">
+                                {fitView && hasLayerContent ? (
+                                    <LayerMarkerCluster
+                                        segment={segment}
+                                        layerContent={layerContent}
+                                        onShowLayerOverlay={onShowLayerOverlay}
+                                        onHideLayerOverlay={onHideLayerOverlay}
+                                    />
+                                ) : null}
+                                {!fitView && segment.explainer ? (
+                                    <SegmentExplainerTrigger
+                                        segment={segment}
+                                        placement="right"
+                                        onShowExplainer={onShowExplainer}
+                                        onHideExplainer={onHideExplainer}
+                                    />
+                                ) : null}
+                                <span
+                                    className={`${marketClockDisplayFont.className} ${fitView ? "hidden sm:inline" : ""} shrink-0 text-[10px] font-semibold uppercase tracking-[0.18em]`}
+                                    style={{ color: isActive ? segment.categoryMeta.color : INACTIVE_SEGMENT_LABEL_COLOR }}
+                                    title={segment.categoryMeta.desc}
+                                >
+                                    {segment.categoryMeta.label}
+                                </span>
+                            </div>
+                        </div>
+
+                        {fitView ? (
+                            <div className="min-h-0">
+                                <p className={descriptionClassName}>
+                                    {segment.description}
+                                </p>
+                            </div>
+                        ) : !compact ? (
+                            <div className="min-h-0">
+                                <p className={descriptionClassName}>
+                                    {segment.description}
+                                </p>
+                            </div>
+                        ) : (
+                            <div className="flex items-center justify-between gap-3 text-xs text-slate-300">
+                                <span className="truncate">{segment.description}</span>
+                            </div>
+                        )}
+                    </>
                 )}
             </div>
         </article>
@@ -1264,9 +1571,9 @@ function SegmentExplainerTrigger({
             onPointerDown={(event) => {
                 event.stopPropagation();
             }}
-            className="inline-flex h-5 w-5 shrink-0 cursor-help items-center justify-center border border-slate-600/70 bg-[#090D13]/90 text-slate-300 outline-none transition-colors hover:border-slate-300/80 hover:text-white focus-visible:border-slate-200 focus-visible:ring-2 focus-visible:ring-[#3B82F6]"
+            className="inline-flex h-5 w-5 shrink-0 cursor-help items-center justify-center rounded-full text-slate-200 outline-none transition-colors hover:text-white focus-visible:ring-2 focus-visible:ring-[#3B82F6]"
         >
-            <Info className="h-3.5 w-3.5" />
+            <CircleHelp className="h-4 w-4" />
         </button>
     );
 }
@@ -1285,6 +1592,324 @@ function SegmentExplainerOverlay({ tooltip }: { tooltip: ExplainerOverlayState }
         >
             {tooltip.explainer}
         </div>
+    );
+}
+
+function SegmentLayerContentList({
+    layerContent,
+    compact,
+    isSegmentActive,
+}: {
+    layerContent: SegmentLayerContent[];
+    compact: boolean;
+    isSegmentActive: boolean;
+}) {
+    const contentItems = layerContent.flatMap((content): SegmentLayerContentItem[] => {
+        const layerItems: SegmentLayerContentItem[] = [
+            ...content.annotations.map((annotation) => ({
+                id: `${annotation.layerId}-annotation-${annotation.title}`,
+                kind: "annotation" as const,
+                annotation,
+            })),
+            ...content.rules.map((rule) => ({
+                id: `${rule.layerId}-rule-${rule.title}`,
+                kind: "rule" as const,
+                rule,
+            })),
+        ];
+
+        return layerItems.length > 0
+            ? layerItems
+            : [{
+                id: `${content.layer.id}-empty`,
+                kind: "empty" as const,
+                layer: content.layer,
+            }];
+    });
+
+    return (
+        <div className={`grid min-h-0 gap-1.5 overflow-hidden ${compact ? "grid-cols-1 sm:grid-cols-2 xl:grid-cols-3" : "grid-cols-1 xl:grid-cols-2"}`}>
+            {contentItems.map((item) => (
+                item.kind === "annotation" ? (
+                    <LayerAnnotationCard
+                        key={item.id}
+                        annotation={item.annotation}
+                        compact={compact}
+                        isSegmentActive={isSegmentActive}
+                    />
+                ) : item.kind === "rule" ? (
+                    <LayerRuleCard
+                        key={item.id}
+                        rule={item.rule}
+                        compact={compact}
+                        isSegmentActive={isSegmentActive}
+                    />
+                ) : (
+                    <LayerEmptyTag
+                        key={item.id}
+                        layer={item.layer}
+                        compact={compact}
+                    />
+                )
+            ))}
+        </div>
+    );
+}
+
+function LayerAnnotationCard({
+    annotation,
+    compact,
+    isSegmentActive,
+}: {
+    annotation: DerivedMarketClockAnnotation;
+    compact: boolean;
+    isSegmentActive: boolean;
+}) {
+    return (
+        <div
+            className={`${marketClockDisplayFont.className} min-h-0 overflow-hidden border-l-2 px-2.5 ${compact ? "py-1.5" : "py-2"} text-left transition-opacity motion-reduce:transition-none`}
+            style={{
+                borderLeftColor: annotation.layerColor,
+                backgroundColor: hexToRgba(annotation.layerColor, isSegmentActive ? 0.04 : 0.015),
+                opacity: isSegmentActive ? ACTIVE_LAYER_CONTENT_OPACITY : INACTIVE_LAYER_CONTENT_OPACITY,
+            }}
+        >
+            <div className="mb-1 flex min-w-0 items-center gap-2">
+                <span
+                    className="shrink-0 text-[9px] font-semibold uppercase tracking-[0.16em]"
+                    style={{ color: annotation.layerColor }}
+                >
+                    {annotation.layerLabel}
+                </span>
+                {annotation.signal ? (
+                    <span className="shrink-0 bg-white/[0.03] px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-[0.14em] text-slate-300">
+                        {annotation.signal}
+                    </span>
+                ) : null}
+                <span className={`min-w-0 truncate text-[11px] font-semibold ${isSegmentActive ? "text-white" : "text-slate-300"}`}>
+                    {annotation.title}
+                </span>
+                {annotation.flag ? (
+                    <LayerFlagMarker
+                        flag={annotation.flag}
+                        color={annotation.layerColor}
+                        label={`${annotation.title} flag`}
+                    />
+                ) : null}
+            </div>
+            <p className={`text-[11px] leading-snug ${isSegmentActive ? "text-slate-300" : "text-slate-400"} ${compact ? "line-clamp-1" : "line-clamp-2"}`}>
+                {annotation.body}
+            </p>
+            {annotation.stat && !compact ? (
+                <StatBadge stat={annotation.stat} color={annotation.layerColor} />
+            ) : null}
+        </div>
+    );
+}
+
+function LayerRuleCard({
+    rule,
+    compact,
+    isSegmentActive,
+}: {
+    rule: DerivedMarketClockRule;
+    compact: boolean;
+    isSegmentActive: boolean;
+}) {
+    return (
+        <div
+            className={`${marketClockDisplayFont.className} min-h-0 overflow-hidden border-l-2 px-2.5 ${compact ? "py-1.5" : "py-2"} text-left transition-opacity motion-reduce:transition-none`}
+            style={{
+                borderLeftColor: rule.layerColor,
+                backgroundColor: hexToRgba(rule.layerColor, isSegmentActive ? 0.035 : 0.012),
+                opacity: isSegmentActive ? ACTIVE_LAYER_CONTENT_OPACITY : INACTIVE_LAYER_CONTENT_OPACITY,
+            }}
+        >
+            <div className="mb-1 flex min-w-0 items-center gap-2">
+                <span
+                    className="shrink-0 text-[9px] font-semibold uppercase tracking-[0.16em]"
+                    style={{ color: rule.layerColor }}
+                >
+                    {rule.layerLabel}
+                </span>
+                <span className="shrink-0 text-[9px] font-semibold uppercase tracking-[0.16em] text-slate-500">
+                    Rule
+                </span>
+                <span className={`min-w-0 truncate text-[11px] font-semibold ${isSegmentActive ? "text-white" : "text-slate-300"}`}>
+                    {rule.title}
+                </span>
+                {rule.flag ? (
+                    <LayerFlagMarker flag={rule.flag} color={rule.layerColor} label={`${rule.title} flag`} />
+                ) : null}
+            </div>
+            <p className={`text-[11px] leading-snug ${isSegmentActive ? "text-slate-300" : "text-slate-400"} ${compact ? "line-clamp-1" : "line-clamp-2"}`}>
+                {rule.body}
+            </p>
+        </div>
+    );
+}
+
+function LayerEmptyTag({
+    layer,
+    compact,
+}: {
+    layer: SegmentLayerContent["layer"];
+    compact: boolean;
+}) {
+    return (
+        <div
+            className={`${marketClockDisplayFont.className} min-h-0 overflow-hidden border-l-2 px-2.5 ${compact ? "py-1.5" : "py-2"} text-left`}
+            style={{
+                borderLeftColor: layer.color,
+                backgroundColor: hexToRgba(layer.color, 0.01),
+                opacity: EMPTY_LAYER_CONTENT_OPACITY,
+            }}
+        >
+            <div className="flex min-w-0 items-center gap-2">
+                <span
+                    className="shrink-0 text-[9px] font-semibold uppercase tracking-[0.16em]"
+                    style={{ color: layer.color }}
+                >
+                    {layer.label}
+                </span>
+                <span className="min-w-0 truncate text-[11px] text-slate-300">
+                    No special action
+                </span>
+            </div>
+        </div>
+    );
+}
+
+function LayerMarkerCluster({
+    segment,
+    layerContent,
+    onShowLayerOverlay,
+    onHideLayerOverlay,
+}: {
+    segment: DerivedMarketClockSegment;
+    layerContent: SegmentLayerContent[];
+    onShowLayerOverlay: (
+        segment: DerivedMarketClockSegment,
+        layerContent: SegmentLayerContent[],
+        triggerElement: HTMLElement
+    ) => void;
+    onHideLayerOverlay: () => void;
+}) {
+    return (
+        <button
+            type="button"
+            aria-label={`Layer notes for ${segment.name}`}
+            title={`Layer notes for ${segment.name}`}
+            onMouseEnter={(event) => {
+                onShowLayerOverlay(segment, layerContent, event.currentTarget);
+            }}
+            onMouseLeave={onHideLayerOverlay}
+            onFocus={(event) => {
+                onShowLayerOverlay(segment, layerContent, event.currentTarget);
+            }}
+            onBlur={onHideLayerOverlay}
+            onClick={(event) => {
+                onShowLayerOverlay(segment, layerContent, event.currentTarget);
+            }}
+            onPointerDown={(event) => {
+                event.stopPropagation();
+            }}
+            className="inline-flex shrink-0 items-center gap-1 border border-slate-700/70 bg-[#090D13]/80 px-1.5 py-1 outline-none transition-colors hover:border-slate-300/70 focus-visible:border-slate-200 focus-visible:ring-2 focus-visible:ring-[#3B82F6]"
+        >
+            {layerContent.map((content) => (
+                <span
+                    key={content.layer.id}
+                    className="h-2 w-2 rounded-full"
+                    style={{ backgroundColor: content.layer.color }}
+                    aria-hidden="true"
+                />
+            ))}
+        </button>
+    );
+}
+
+function LayerOverlay({ tooltip }: { tooltip: LayerOverlayState }) {
+    return (
+        <div
+            className={`${marketClockDisplayFont.className} pointer-events-none absolute z-50 max-h-[260px] overflow-hidden border border-slate-700/90 bg-[#090D13] p-3 text-left text-xs text-slate-200 shadow-[0_18px_50px_rgba(2,6,23,0.55)]`}
+            style={{
+                left: `${tooltip.left}px`,
+                top: `${tooltip.top}px`,
+                width: `${tooltip.width}px`,
+            }}
+            role="tooltip"
+            aria-label={`Layer notes for ${tooltip.segmentName}`}
+        >
+            <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500">
+                {tooltip.segmentName}
+            </p>
+            <div className="space-y-2">
+                {tooltip.layerContent.map((content) => (
+                    <div key={content.layer.id} className="space-y-1.5">
+                        {content.annotations.map((annotation) => (
+                            <LayerAnnotationCard
+                                key={`${annotation.layerId}-${annotation.title}`}
+                                annotation={annotation}
+                                compact={false}
+                                isSegmentActive
+                            />
+                        ))}
+                        {content.rules.map((rule) => (
+                            <LayerRuleCard
+                                key={`${rule.layerId}-${rule.title}`}
+                                rule={rule}
+                                compact={false}
+                                isSegmentActive
+                            />
+                        ))}
+                    </div>
+                ))}
+            </div>
+        </div>
+    );
+}
+
+function StatBadge({
+    stat,
+    color,
+}: {
+    stat: DerivedMarketClockAnnotation["stat"];
+    color: string;
+}) {
+    if (!stat) {
+        return null;
+    }
+
+    return (
+        <span
+            className={`${marketClockDisplayFont.className} mt-1.5 inline-flex items-center gap-1.5 text-[9px] font-semibold uppercase tracking-[0.14em] text-slate-300`}
+        >
+            <span style={{ color }}>{formatStatPercentage(stat.value)}</span>
+            <span className="normal-case tracking-normal">{stat.label}</span>
+        </span>
+    );
+}
+
+function LayerFlagMarker({
+    flag,
+    color,
+    label,
+}: {
+    flag: string;
+    color: string;
+    label: string;
+}) {
+    return (
+        <span
+            className="inline-flex h-3 w-3 shrink-0 rounded-full border"
+            style={{
+                borderColor: hexToRgba(color, 0.6),
+                backgroundColor: hexToRgba(color, 0.9),
+                boxShadow: `0 0 10px ${hexToRgba(color, 0.24)}`,
+            }}
+            title={flag}
+            aria-label={label}
+        />
     );
 }
 
@@ -1329,6 +1954,22 @@ interface TimelineTick {
     ratio: number;
     isMajor: boolean;
     label: string | null;
+}
+
+function getSegmentLayerContent(
+    layers: DerivedMarketClockAnnotationLayer[],
+    segmentId: string
+): SegmentLayerContent[] {
+    return layers
+        .map((layer) => ({
+            layer: {
+                id: layer.id,
+                label: layer.label,
+                color: layer.color,
+            },
+            annotations: layer.annotationsBySegment[segmentId] ?? [],
+            rules: layer.rulesBySegment[segmentId] ?? [],
+        }));
 }
 
 function clampMinutes(minutes: number, minMinutes: number, maxMinutes: number): number {
@@ -1437,6 +2078,14 @@ function getRegularTimelineHeight(timeline: DerivedMarketClockTimeline): number 
     return Math.max(timeline.totalMinutes * 2.8, timeline.segments.length * 96);
 }
 
+function formatStatPercentage(value: number): string {
+    const percentage = value * 100;
+    const rounded = Number.isInteger(percentage)
+        ? percentage
+        : Number(percentage.toFixed(1));
+
+    return `${rounded}%`;
+}
 
 function getCompactPhaseLabel(
     phase: "loading" | "pre" | "active" | "closed",
