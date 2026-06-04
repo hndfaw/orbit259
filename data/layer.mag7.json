@@ -1,0 +1,47 @@
+{
+  "_docs": {
+    "role": "ANNOTATION LAYER. Adds Mag 7-specific meaning on top of timeline.json. References segment IDs only; carries NO clock values.",
+    "linking_rule": "Every 'segmentId' must exist in timeline.json -> timeline.segments. Validate on load.",
+    "overlap": "Multiple annotations may share a segmentId, and this layer may annotate the same segment as other layers. No collision: none owns time.",
+    "rules_array": "Holds guidance not bound to a single block. segmentId may be set (anchored) or null (applies all session).",
+    "color": "Layer accent used by the UI to tag this layer's annotations. Data-driven so theming stays in the data."
+  },
+
+  "layer": "mag7",
+  "label": "Mag 7",
+  "color": "#a855f7",
+
+  "annotations": [
+    {
+      "segmentId": "opening-range",
+      "title": "Shakeout",
+      "body": "Opening shakeout zone.",
+      "signal": null,
+      "stat": null,
+      "flag": null
+    },
+    {
+      "segmentId": "price-discovery",
+      "title": "Macrodata turn",
+      "body": "Macro-data turn / price discovery.",
+      "signal": null,
+      "stat": null,
+      "flag": null
+    }
+  ],
+
+  "rules": [
+    {
+      "segmentId": "opening-range",
+      "title": "No-orders window",
+      "body": "No orders in the first 15-20 minutes after the open unless conviction is very high.",
+      "flag": "Reference point assumed to be 'after the open'. CONFIRM."
+    },
+    {
+      "segmentId": null,
+      "title": "Buy-dip signal",
+      "body": "Entry trigger: a quick bounce out of a shakeout zone, OR a flush down to VWAP that then holds. Not bound to one block.",
+      "flag": null
+    }
+  ]
+}
