@@ -26,10 +26,10 @@
   },
 
   "categories": {
-    "observe":  { "label": "Observe",  "color": "#64748b", "desc": "Watch only, no execution." },
-    "catalyst": { "label": "Catalyst", "color": "#f59e0b", "desc": "Key turn / data point." },
-    "entry":    { "label": "Entry",    "color": "#10b981", "desc": "Active window to take a position." },
-    "reversal": { "label": "Reversal", "color": "#ef4444", "desc": "Reversal / fakeout risk zone." },
+    "observe":  { "label": "Observe",  "color": "#94a3b8", "desc": "Watch only, no execution." },
+    "catalyst": { "label": "Catalyst", "color": "#94a3b8", "desc": "Key turn / data point." },
+    "entry":    { "label": "Entry",    "color": "#94a3b8", "desc": "Active window to take a position." },
+    "reversal": { "label": "Reversal", "color": "#94a3b8", "desc": "Reversal / fakeout risk zone." },
     "break":    { "label": "Break",    "color": "#94a3b8", "desc": "Step away / low activity." }
   },
 
