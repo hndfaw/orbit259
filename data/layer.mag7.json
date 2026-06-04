@@ -3,18 +3,19 @@
     "role": "ANNOTATION LAYER. Adds Mag 7-specific meaning on top of timeline.json. References segment IDs only; carries NO clock values.",
     "linking_rule": "Every 'segmentId' must exist in timeline.json -> timeline.segments. Validate on load.",
     "overlap": "Multiple annotations may share a segmentId, and this layer may annotate the same segment as other layers. No collision: none owns time.",
+    "title_convention": "Titles are 'Action (Jargon)'. The action reflects HIS method, not outside trading advice. Bracketed jargon kept for learning.",
+    "content_policy": "Bodies state only what he shared about his method. No added advice, cautions, or editorializing. Provenance flags (CONFIRM notes about ambiguous source data) are kept since they track accuracy, not advice.",
     "rules_array": "Holds guidance not bound to a single block. segmentId may be set (anchored) or null (applies all session).",
     "color": "Layer accent used by the UI to tag this layer's annotations. Data-driven so theming stays in the data."
   },
-
+  "schemaVersion": 2,
   "layer": "mag7",
   "label": "Mag 7",
   "color": "#c084fc",
-
   "annotations": [
     {
       "segmentId": "opening-range",
-      "title": "Shakeout",
+      "title": "Let it shake out (Shakeout)",
       "body": "Opening shakeout zone.",
       "signal": null,
       "stat": null,
@@ -22,25 +23,24 @@
     },
     {
       "segmentId": "price-discovery",
-      "title": "Macrodata turn",
+      "title": "Direction forming (Macrodata Turn)",
       "body": "Macro-data turn / price discovery.",
       "signal": null,
       "stat": null,
       "flag": null
     }
   ],
-
   "rules": [
     {
       "segmentId": "opening-range",
-      "title": "No-orders window",
+      "title": "No new orders yet (No-Orders Window)",
       "body": "No orders in the first 15-20 minutes after the open unless conviction is very high.",
-      "flag": "Reference point assumed to be 'after the open'. CONFIRM."
+      "flag": "Reference point assumed to be 'after the open'. CONFIRM with him."
     },
     {
       "segmentId": null,
-      "title": "Buy-dip signal",
-      "body": "Entry trigger: a quick bounce out of a shakeout zone, OR a flush down to VWAP that then holds. Not bound to one block.",
+      "title": "Buy the dip on a hold (Buy-Dip Signal)",
+      "body": "A quick bounce out of a shakeout zone, or a flush down to VWAP that then holds.",
       "flag": null
     }
   ]

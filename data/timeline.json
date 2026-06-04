@@ -1,6 +1,6 @@
 {
   "_docs": {
-    "role": "SOURCE OF TRUTH. Owns time, segment IDs, and category definitions. Layer files (layer.spy.json, layer.mag7.json) reference segment IDs from here and must never restate times.",
+    "role": "SOURCE OF TRUTH. Owns time, segment IDs, and category definitions. Layer files reference segment IDs from here and must never restate times.",
     "timeline_rules": [
       "Each segment stores only 'start'. Its end = the next segment's start. The last segment's end = dayEnd.",
       "Segments are contiguous: no gaps, no overlaps, by construction. Move one 'start' and everything after re-flows.",
@@ -8,29 +8,29 @@
       "The timeline is instrument-agnostic. No SPY / options / instrument data lives here."
     ],
     "linking_rule": "Segment 'id' values are the contract between this file and the layer files. If you rename an id here, every layer that references it breaks. On load, validate that every segmentId used by a layer exists in timeline.segments.",
-    "field_description_vs_explainer": "'description' = terse one-liner for the compact/structural view. 'explainer' = plain, friendly, beginner-facing text for a tooltip or the active-segment expanded state. Both are optional to render; neither owns time.",
-    "stat_confidence": "'verified' = measured/grounded. 'unverified' = AI-generated or unconfirmed (UI should mark these soft). Lives in layer files.",
-    "flags": "Items needing the friend's confirmation carry a 'flag' string. 'openQuestions' below lists them all."
+    "field_description_vs_explainer": "'description' = terse one-liner for the compact/structural view. 'explainer' = plain, beginner-facing text for a tooltip or active-segment state. Both describe what each phase IS and what he does in it; neither contains outside trading advice or risk-coloring.",
+    "content_policy": "Explainers describe the phase and his stated stance only. No added should/shouldn't, no caution/risk editorializing."
   },
 
   "meta": {
-    "schemaVersion": 2,
+    "schemaVersion": 3,
     "title": "Intraday Trading Day",
     "timezone": "America/New_York",
     "clockFormat": "HH:MM",
     "note": "Wall-clock ET strings (daily template, not timestamped events). Convert to viewer-local at render. CT->ET conversion was done once here at authoring time, not at runtime.",
     "zoneAssumption": "SPY message was written in CT and converted to ET (+1h). Mag 7 message appears to already be in ET (its '1000 macro turn' = the 10:00 ET data release; its 09:30-10:00 shakeout = the real open). Treating Mag 7 as ET is what lets both messages stitch into one clean, valid day. CONFIRM with friend.",
     "changelog": [
-      "v2: added meta.schemaVersion and a plain-language 'explainer' field on each segment. No IDs, times, categories, or layer contracts changed."
+      "v2: added meta.schemaVersion and a plain-language 'explainer' field on each segment.",
+      "v3: rewrote explainers to describe each phase and his stance only; removed added advice, cautions, and risk-coloring. No IDs, times, categories, or layer contracts changed."
     ]
   },
 
   "categories": {
-    "observe": { "label": "Observe", "color": "#64748b", "desc": "Watch only, no execution." },
+    "observe":  { "label": "Observe",  "color": "#64748b", "desc": "Watch only, no execution." },
     "catalyst": { "label": "Catalyst", "color": "#f59e0b", "desc": "Key turn / data point." },
-    "entry": { "label": "Entry", "color": "#10b981", "desc": "Active window to take a position." },
+    "entry":    { "label": "Entry",    "color": "#10b981", "desc": "Active window to take a position." },
     "reversal": { "label": "Reversal", "color": "#ef4444", "desc": "Reversal / fakeout risk zone." },
-    "break": { "label": "Break", "color": "#94a3b8", "desc": "Step away / low activity." }
+    "break":    { "label": "Break",    "color": "#94a3b8", "desc": "Step away / low activity." }
   },
 
   "timeline": {
@@ -43,7 +43,7 @@
         "start": "09:30",
         "category": "observe",
         "description": "First moves of the session; high noise.",
-        "explainer": "The market just opened and everyone's reacting at once, so price jumps around fast and unpredictably. Don't trade yet -- just watch which way it leans. The high and low set here become reference lines you'll use all day.",
+        "explainer": "The market just opened and everyone's reacting at once, so price jumps around fast and unpredictably. This is his watch-only window -- he observes which way it leans rather than executing. The high and low set here become reference lines for the rest of the day.",
         "inferred": false,
         "flag": null
       },
@@ -53,7 +53,7 @@
         "start": "10:00",
         "category": "catalyst",
         "description": "Macro-data turn and early price discovery.",
-        "explainer": "Around 10am, key economic data often drops and the morning's real direction starts to settle out of the early chaos. This is where you begin forming an opinion on the day's trend -- but still mostly watching, not committing.",
+        "explainer": "Around 10am, key economic data often drops and the morning's real direction starts to settle out of the early chaos. This is where the day's trend begins to take shape.",
         "inferred": true,
         "flag": "Bridges a gap in the SPY message (which jumped 09:30->11:00 ET). Supported by the Mag 7 'price discovery / macro turn' note and the ~10:00 ET data release. CONFIRM the block and its bounds."
       },
@@ -63,7 +63,7 @@
         "start": "11:00",
         "category": "entry",
         "description": "Trend confirmation window for the day.",
-        "explainer": "The window where the day's main trend confirms itself. If the move is still holding here, it's likely the 'real' direction for the day. This is the prime spot to enter with that trend.",
+        "explainer": "The window where the day's main trend confirms itself. If the move is still holding here, it's likely the 'real' direction for the day -- his prime window to enter in line with that trend.",
         "inferred": false,
         "flag": "Lands at 11:00-12:00 ET after CT->ET conversion; Gemini's earlier summary placed the alpha slot ~10:00 ET. Reconcile which is correct."
       },
@@ -73,7 +73,7 @@
         "start": "12:00",
         "category": "reversal",
         "description": "Major reversal zone; fakeout or full reversal risk.",
-        "explainer": "Midday, as European markets wrap up and big players reposition, this is a common spot for a sharp reversal or a fake-out (a move that looks real, then snaps back). A winning trade can flip on you here -- watch closely, don't chase.",
+        "explainer": "Midday, as European markets wrap up and big players reposition, this is a common spot for a sharp reversal or a fake-out (a move that looks real, then snaps back). He stays positioned here watching for that fakeout or full reversal.",
         "inferred": false,
         "flag": null
       },
@@ -83,7 +83,7 @@
         "start": "12:30",
         "category": "break",
         "description": "Low-activity midday stretch.",
-        "explainer": "Midday slowdown. Traders step away, volume dries up, and moves get choppy and unreliable. Usually a poor time to open new trades -- many traders just take a break here.",
+        "explainer": "Midday slowdown. Volume dries up and moves get choppy and unreliable -- a low-activity stretch.",
         "inferred": false,
         "flag": null
       },
@@ -93,7 +93,7 @@
         "start": "14:30",
         "category": "entry",
         "description": "Secondary trend; test of the morning high or low.",
-        "explainer": "Traders come back from lunch and a second trend often forms. The market frequently retests the morning's high or low to see if it holds. A fresh entry chance if a clear direction returns.",
+        "explainer": "Traders return from lunch and a second trend often forms. The market frequently retests the morning's high or low to see if it holds -- his re-engagement window for a secondary trend.",
         "inferred": true,
         "flag": "Original message read '1330-1130' (end before start = typo). End inferred as the power-hour start (15:00 ET). CONFIRM."
       },
@@ -103,7 +103,7 @@
         "start": "15:00",
         "category": "entry",
         "description": "Final hour; big money movers into the close.",
-        "explainer": "The final hour before close. Big institutional money makes its last moves, so volume and volatility spike. Trends can accelerate hard into the close -- strong moves, but higher risk.",
+        "explainer": "The final hour before close. Big institutional money makes its last moves, so volume and volatility spike, and trends can accelerate hard into the close.",
         "inferred": true,
         "flag": "His '1500-1600' converted literally from CT = 16:00-17:00 ET, which is AFTER the 4:00pm ET close. Set to the conventional 15:00-16:00 ET power hour. CONFIRM whether that block was already in ET."
       }

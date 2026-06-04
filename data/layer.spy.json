@@ -3,18 +3,19 @@
     "role": "ANNOTATION LAYER. Adds SPY-specific meaning on top of timeline.json. References segment IDs only; carries NO clock values.",
     "linking_rule": "Every 'segmentId' must exist in timeline.json -> timeline.segments. Validate on load.",
     "overlap": "Multiple annotations may share a segmentId, and this layer may annotate the same segment as other layers. No collision: none owns time.",
+    "title_convention": "Titles are 'Action (Jargon)'. The action reflects HIS method (observe / enter on confirmation / etc.), not outside trading advice. Bracketed jargon kept for learning.",
+    "content_policy": "Bodies state only what he shared about his method. No added advice, cautions, or editorializing.",
     "rules_array": "Holds guidance not bound to a single block. segmentId may be set (anchored) or null (applies all session).",
     "color": "Layer accent used by the UI to tag this layer's annotations. Data-driven so theming stays in the data."
   },
-
+  "schemaVersion": 2,
   "layer": "spy",
   "label": "SPY",
   "color": "#f59e0b",
-
   "annotations": [
     {
       "segmentId": "opening-range",
-      "title": "High noise",
+      "title": "Observe only (High Noise)",
       "body": "Opening range, high noise. His words verbatim: \"easily predictable\".",
       "signal": null,
       "stat": null,
@@ -22,45 +23,23 @@
     },
     {
       "segmentId": "alpha-slot",
-      "title": "Trend confirmation",
+      "title": "Enter with the trend (Trend Confirmation)",
       "body": "The alpha slot. If the trend holds through 11:30 ET, he expects it to remain the day's primary move.",
       "signal": null,
-      "stat": { "value": 0.62, "label": "chance it stays the day's primary move if the trend holds through 11:30 ET", "confidence": "unverified" },
-      "flag": "62% source unstated; treat like his other AI-generated percentages."
+      "stat": {
+        "value": 0.62,
+        "label": "chance it stays the day's primary move if the trend holds through 11:30 ET"
+      },
+      "flag": null
     },
     {
       "segmentId": "european-pivot",
-      "title": "Reversal watch",
-      "body": "Major reversal zone. He is always positioned here waiting for a big move up or down; watch for a fakeout or a full reversal.",
-      "signal": null,
-      "stat": null,
-      "flag": null
-    },
-    {
-      "segmentId": "lunch-lull",
-      "title": "Gym break",
-      "body": "Steps away during the lull.",
-      "signal": null,
-      "stat": null,
-      "flag": null
-    },
-    {
-      "segmentId": "re-engagement",
-      "title": "Secondary trend",
-      "body": "Secondary trend; test of the morning high or low.",
-      "signal": null,
-      "stat": null,
-      "flag": null
-    },
-    {
-      "segmentId": "power-hour",
-      "title": "Big money movers",
-      "body": "Power hour into the close.",
+      "title": "Watch for the move (Reversal / Fakeout)",
+      "body": "Major reversal zone. He is always positioned here waiting for a big move up or down, watching for a fakeout or a full reversal.",
       "signal": null,
       "stat": null,
       "flag": null
     }
   ],
-
   "rules": []
 }
