@@ -1,4 +1,6 @@
 import rawTradingDayMetadata from "@/data/timeline.json";
+import rawMag7LayerMetadata from "@/data/layer.mag7.json";
+import rawSpyLayerMetadata from "@/data/layer.spy.json";
 
 export interface MarketClockMeta {
     schemaVersion?: number;
@@ -38,6 +40,38 @@ export interface MarketClockMetadata {
     timeline: MarketClockTimeline;
 }
 
+export type MarketClockStatConfidence = "verified" | "unverified";
+
+export interface MarketClockLayerStat {
+    value: number;
+    label: string;
+    confidence: MarketClockStatConfidence;
+}
+
+export interface MarketClockLayerAnnotation {
+    segmentId: string;
+    title: string;
+    body: string;
+    signal: string | null;
+    stat: MarketClockLayerStat | null;
+    flag: string | null;
+}
+
+export interface MarketClockLayerRule {
+    segmentId: string | null;
+    title: string;
+    body: string;
+    flag: string | null;
+}
+
+export interface MarketClockAnnotationLayer {
+    layer: string;
+    label: string;
+    color: string;
+    annotations: MarketClockLayerAnnotation[];
+    rules: MarketClockLayerRule[];
+}
+
 export interface DerivedMarketClockSegment extends MarketClockSegment {
     startMinutes: number;
     endMinutes: number;
@@ -60,6 +94,39 @@ export type MarketClockValidationResult =
 
 export type MarketClockPhase = "loading" | "pre" | "active" | "closed";
 
+export interface DerivedMarketClockAnnotation extends MarketClockLayerAnnotation {
+    layerId: string;
+    layerLabel: string;
+    layerColor: string;
+    isOrphan: boolean;
+}
+
+export interface DerivedMarketClockRule extends MarketClockLayerRule {
+    layerId: string;
+    layerLabel: string;
+    layerColor: string;
+    isOrphan: boolean;
+}
+
+export interface DerivedMarketClockLayerWarning {
+    kind: "annotation" | "rule";
+    layerLabel: string;
+    title: string;
+    segmentId: string;
+}
+
+export interface DerivedMarketClockAnnotationLayer {
+    id: string;
+    label: string;
+    color: string;
+    annotations: DerivedMarketClockAnnotation[];
+    rules: DerivedMarketClockRule[];
+    annotationsBySegment: Record<string, DerivedMarketClockAnnotation[]>;
+    rulesBySegment: Record<string, DerivedMarketClockRule[]>;
+    sessionRules: DerivedMarketClockRule[];
+    warnings: DerivedMarketClockLayerWarning[];
+}
+
 interface TimeZoneDateParts {
     year: number;
     month: number;
@@ -71,6 +138,11 @@ export const tradingDayMetadata: MarketClockMetadata = {
     categories: rawTradingDayMetadata.categories,
     timeline: rawTradingDayMetadata.timeline,
 };
+
+export const marketClockAnnotationLayerMetadata: MarketClockAnnotationLayer[] = [
+    rawSpyLayerMetadata as MarketClockAnnotationLayer,
+    rawMag7LayerMetadata as MarketClockAnnotationLayer,
+];
 
 export function parseClockToMinutes(clock: string): number | null {
     const match = /^(\d{2}):(\d{2})$/.exec(clock);
@@ -227,6 +299,88 @@ export function deriveMarketClockTimeline(metadata: MarketClockMetadata): Market
             segments,
         },
     };
+}
+
+export function deriveMarketClockAnnotationLayers(
+    layers: MarketClockAnnotationLayer[],
+    timeline: DerivedMarketClockTimeline
+): DerivedMarketClockAnnotationLayer[] {
+    const segmentIds = new Set(timeline.segments.map((segment) => segment.id));
+
+    return layers.map((layer) => {
+        const annotationsBySegment: Record<string, DerivedMarketClockAnnotation[]> = {};
+        const rulesBySegment: Record<string, DerivedMarketClockRule[]> = {};
+        const sessionRules: DerivedMarketClockRule[] = [];
+        const warnings: DerivedMarketClockLayerWarning[] = [];
+
+        const annotations = layer.annotations.map((annotation) => {
+            const isOrphan = !segmentIds.has(annotation.segmentId);
+            const derivedAnnotation: DerivedMarketClockAnnotation = {
+                ...annotation,
+                layerId: layer.layer,
+                layerLabel: layer.label,
+                layerColor: layer.color,
+                isOrphan,
+            };
+
+            if (isOrphan) {
+                warnings.push({
+                    kind: "annotation",
+                    layerLabel: layer.label,
+                    title: annotation.title,
+                    segmentId: annotation.segmentId,
+                });
+            } else {
+                annotationsBySegment[annotation.segmentId] = [
+                    ...(annotationsBySegment[annotation.segmentId] ?? []),
+                    derivedAnnotation,
+                ];
+            }
+
+            return derivedAnnotation;
+        });
+
+        const rules = layer.rules.map((rule) => {
+            const isOrphan = rule.segmentId !== null && !segmentIds.has(rule.segmentId);
+            const derivedRule: DerivedMarketClockRule = {
+                ...rule,
+                layerId: layer.layer,
+                layerLabel: layer.label,
+                layerColor: layer.color,
+                isOrphan,
+            };
+
+            if (isOrphan && rule.segmentId) {
+                warnings.push({
+                    kind: "rule",
+                    layerLabel: layer.label,
+                    title: rule.title,
+                    segmentId: rule.segmentId,
+                });
+            } else if (rule.segmentId === null) {
+                sessionRules.push(derivedRule);
+            } else {
+                rulesBySegment[rule.segmentId] = [
+                    ...(rulesBySegment[rule.segmentId] ?? []),
+                    derivedRule,
+                ];
+            }
+
+            return derivedRule;
+        });
+
+        return {
+            id: layer.layer,
+            label: layer.label,
+            color: layer.color,
+            annotations,
+            rules,
+            annotationsBySegment,
+            rulesBySegment,
+            sessionRules,
+            warnings,
+        };
+    });
 }
 
 export function getCurrentMinutesInTimeZone(timeZone: string): number {
