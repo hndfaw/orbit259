@@ -1649,6 +1649,7 @@ function SegmentLayerContentList({
                         key={item.id}
                         layer={item.layer}
                         compact={compact}
+                        isSegmentActive={isSegmentActive}
                     />
                 )
             ))}
@@ -1752,17 +1753,19 @@ function LayerRuleCard({
 function LayerEmptyTag({
     layer,
     compact,
+    isSegmentActive,
 }: {
     layer: SegmentLayerContent["layer"];
     compact: boolean;
+    isSegmentActive: boolean;
 }) {
     return (
         <div
             className={`${marketClockDisplayFont.className} min-h-0 overflow-hidden border-l-2 px-2.5 ${compact ? "py-1.5" : "py-2"} text-left`}
             style={{
                 borderLeftColor: layer.color,
-                backgroundColor: hexToRgba(layer.color, 0.01),
-                opacity: EMPTY_LAYER_CONTENT_OPACITY,
+                backgroundColor: hexToRgba(layer.color, isSegmentActive ? 0.025 : 0.01),
+                opacity: isSegmentActive ? ACTIVE_LAYER_CONTENT_OPACITY : EMPTY_LAYER_CONTENT_OPACITY,
             }}
         >
             <div className="flex min-w-0 items-center gap-2">
