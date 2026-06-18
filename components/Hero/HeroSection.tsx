@@ -39,7 +39,7 @@ export default function HeroSection() {
                 </h1>
 
                 <p className="text-lg md:text-xl text-white/60 mb-10 max-w-2xl mx-auto leading-relaxed">
-                    We design and build custom AI agents that accelerate your team's work. A done-for-you studio for businesses that want results, not just tools.
+                    We design and build custom AI agents that accelerate your team&apos;s work. A done-for-you studio for businesses that want results, not just tools.
                 </p>
 
                 <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">

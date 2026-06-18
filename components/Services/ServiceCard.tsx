@@ -1,7 +1,7 @@
 'use client';
 
 import { motion, useMotionValue, useSpring, useTransform } from 'framer-motion';
-import { ReactNode, useState, useEffect } from 'react';
+import { ReactNode } from 'react';
 
 interface ServiceCardProps {
     title: string;
@@ -18,20 +18,19 @@ export default function ServiceCard({ title, description, icon, features, index 
     const mouseXSpring = useSpring(x, { stiffness: 500, damping: 100 });
     const mouseYSpring = useSpring(y, { stiffness: 500, damping: 100 });
 
-    const [isTouch, setIsTouch] = useState(false);
-
-    useEffect(() => {
-        setIsTouch(window.matchMedia('(hover: none)').matches);
-    }, []);
-
     // Always call useTransform (hooks must not be conditional)
     const backgroundTransform = useTransform(
         [mouseXSpring, mouseYSpring],
-        ([latestX, latestY]: any[]) => `radial-gradient(600px circle at ${latestX}px ${latestY}px, rgba(99, 102, 241, 0.3), transparent 40%)`
+        ([latestX, latestY]) => {
+            const xPosition = Number(latestX);
+            const yPosition = Number(latestY);
+
+            return `radial-gradient(600px circle at ${xPosition}px ${yPosition}px, rgba(99, 102, 241, 0.3), transparent 40%)`;
+        }
     );
 
     function onMouseMove({ currentTarget, clientX, clientY }: React.MouseEvent) {
-        if (isTouch) return;
+        if (window.matchMedia('(hover: none)').matches) return;
         const { left, top } = currentTarget.getBoundingClientRect();
         x.set(clientX - left);
         y.set(clientY - top);
@@ -53,11 +52,9 @@ export default function ServiceCard({ title, description, icon, features, index 
         >
             {/* Spotlight Glow */}
             <motion.div
-                className={`absolute -inset-px rounded-3xl transition-opacity duration-500 pointer-events-none ${isTouch ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'}`}
+                className="absolute -inset-px rounded-3xl transition-opacity duration-500 pointer-events-none opacity-0 group-hover:opacity-100"
                 style={{
-                    background: isTouch
-                        ? "radial-gradient(600px circle at 50% 50%, rgba(99, 102, 241, 0.15), transparent 40%)"
-                        : backgroundTransform
+                    background: backgroundTransform
                 }}
             />
 

@@ -16,7 +16,6 @@ export default function InteractiveText({ text, className = "" }: InteractiveTex
     // Increase chaos over time if idle
     useEffect(() => {
         if (!isIdle) {
-            setSeed(0);
             return;
         }
 
@@ -27,6 +26,8 @@ export default function InteractiveText({ text, className = "" }: InteractiveTex
         return () => clearInterval(interval);
     }, [isIdle]);
 
+    const activeSeed = isIdle ? seed : 0;
+
     return (
         <span className={`inline-block ${className}`}>
             {text.split('').map((char, i) => (
@@ -34,10 +35,10 @@ export default function InteractiveText({ text, className = "" }: InteractiveTex
                     key={i}
                     className="inline-block"
                     animate={isIdle ? {
-                        x: [0, (Math.random() - 0.5) * 10 * (1 + seed * 0.1), 0],
-                        y: [0, (Math.random() - 0.5) * 10 * (1 + seed * 0.1), 0],
-                        rotate: [0, (Math.random() - 0.5) * 15 * (1 + seed * 0.1), 0],
-                        scale: [1, 1 + (Math.random() - 0.5) * 0.1, 1],
+                        x: [0, jitter(i, activeSeed, 1) * 10 * (1 + activeSeed * 0.1), 0],
+                        y: [0, jitter(i, activeSeed, 2) * 10 * (1 + activeSeed * 0.1), 0],
+                        rotate: [0, jitter(i, activeSeed, 3) * 15 * (1 + activeSeed * 0.1), 0],
+                        scale: [1, 1 + jitter(i, activeSeed, 4) * 0.1, 1],
                     } : {
                         x: 0,
                         y: 0,
@@ -45,7 +46,7 @@ export default function InteractiveText({ text, className = "" }: InteractiveTex
                         scale: 1
                     }}
                     transition={isIdle ? {
-                        duration: 0.2 + Math.random() * 0.3,
+                        duration: 0.2 + (jitter(i, activeSeed, 5) + 0.5) * 0.3,
                         repeat: Infinity,
                         repeatType: "reverse",
                         ease: "easeInOut"
@@ -58,4 +59,8 @@ export default function InteractiveText({ text, className = "" }: InteractiveTex
             ))}
         </span>
     );
+}
+
+function jitter(index: number, seed: number, salt: number) {
+    return Math.sin((index + 1) * 12.9898 + (seed + 1) * 78.233 + salt * 37.719) * 0.5;
 }

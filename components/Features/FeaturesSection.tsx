@@ -31,7 +31,7 @@ export default function FeaturesSection() {
         <section className="py-32 px-4 relative z-10">
             <div className="max-w-6xl mx-auto">
                 <div className="text-center mb-20">
-                    <h2 className="text-3xl md:text-5xl font-bold mb-6">Augment, Don't Replace</h2>
+                    <h2 className="text-3xl md:text-5xl font-bold mb-6">Augment, Don&apos;t Replace</h2>
                     <p className="text-white/60 max-w-2xl mx-auto">
                         We build practical AI solutions that speed up existing work and help your team do more, with humans always in control.
                     </p>

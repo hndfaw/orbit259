@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 
 interface Star {
     x: number;
@@ -11,7 +11,6 @@ interface Star {
 
 export default function StarField() {
     const canvasRef = useRef<HTMLCanvasElement>(null);
-    const [isTouch, setIsTouch] = useState(false);
 
     useEffect(() => {
         const canvas = canvasRef.current;
@@ -22,7 +21,6 @@ export default function StarField() {
 
         // Detect touch device
         const isTouchDevice = window.matchMedia('(hover: none)').matches;
-        setIsTouch(isTouchDevice);
 
         let width = window.innerWidth;
         let height = window.innerHeight;

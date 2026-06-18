@@ -12,17 +12,15 @@ import {
     Legend,
     TimeScale,
     Filler,
-    ScriptableContext,
+    type ScriptableContext,
+    type TooltipItem,
 } from "chart.js";
 import { Line } from "react-chartjs-2";
 import "chartjs-adapter-date-fns";
 import { Inter } from "next/font/google";
 import {
-    Layers,
     BookOpen,
     Crosshair,
-    Info,
-    Zap,
     TrendingUp,
     Search,
     ArrowUpRight,
@@ -77,6 +75,12 @@ interface StockData {
         signal: string | null;
         narrative?: string;
     }[];
+}
+
+type StockChartPoint = StockData["chartData"][number];
+
+function getChartPoint(context: ScriptableContext<"line">) {
+    return context.raw as Partial<StockChartPoint>;
 }
 
 // Data
@@ -499,7 +503,7 @@ export default function MarketAlphaReport() {
                         <h2 className="text-4xl md:text-5xl lg:text-6xl font-black text-white leading-tight">
                             Anatomy of the <br />
                             <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#3B82F6] to-[#10B981]">
-                                S&P 500's Top Performers
+                                S&P 500&apos;s Top Performers
                             </span>
                         </h2>
                         <p className="text-lg md:text-xl text-slate-400 font-light px-4">
@@ -525,7 +529,7 @@ export default function MarketAlphaReport() {
                                     The equity landscape of 2025 was defined not merely by the continuation of the artificial intelligence (AI) secular bull market, but by its broadening into the physical and structural infrastructure required to sustain it.
                                 </p>
                                 <p>
-                                    While 2023 and 2024 were characterized by the meteoric rise of chip designers and hyperscalers, 2025 became the year of the <strong className="text-white">"enablers"</strong>—the companies providing the essential storage, memory, and financial rails for the next generation of the digital economy.
+                                    While 2023 and 2024 were characterized by the meteoric rise of chip designers and hyperscalers, 2025 became the year of the <strong className="text-white">&quot;enablers&quot;</strong>—the companies providing the essential storage, memory, and financial rails for the next generation of the digital economy.
                                 </p>
                                 <p>
                                     The S&P 500’s performance was idiosyncratic, driven by special situations: corporate breakups, strategic mergers, and cyclical inflections. The top performers were companies that underwent significant structural transformations or found themselves at the precise intersection of supply scarcity and insatiable demand.
@@ -613,14 +617,11 @@ function StockCard({ stock }: { stock: StockData }) {
                 fill: true,
                 tension: 0.4,
                 pointRadius: (ctx: ScriptableContext<"line">) =>
-                    // @ts-ignore
-                    ctx.raw?.signal ? 8 : 0,
+                    getChartPoint(ctx).signal ? 8 : 0,
                 pointHoverRadius: (ctx: ScriptableContext<"line">) =>
-                    // @ts-ignore
-                    ctx.raw?.signal ? 10 : 0,
+                    getChartPoint(ctx).signal ? 10 : 0,
                 pointBackgroundColor: (ctx: ScriptableContext<"line">) =>
-                    // @ts-ignore
-                    ctx.raw?.signal ? "#F59E0B" : "#3B82F6",
+                    getChartPoint(ctx).signal ? "#F59E0B" : "#3B82F6",
                 pointBorderColor: "#fff",
                 pointBorderWidth: 2,
             },
@@ -646,16 +647,16 @@ function StockCard({ stock }: { stock: StockData }) {
                 padding: 12,
                 displayColors: false,
                 callbacks: {
-                    title: (context: any) => {
-                        const point = context[0].raw;
+                    title: (context: TooltipItem<"line">[]) => {
+                        const point = context[0].raw as StockChartPoint;
                         if (point.signal) return `SIGNAL: ${point.signal}`;
                         return new Date(point.x).toLocaleDateString();
                     },
-                    label: (context: any) => {
-                        const point = context.raw;
+                    label: (context: TooltipItem<"line">) => {
+                        const point = context.raw as StockChartPoint;
                         if (point.narrative) {
                             const words = point.narrative.split(" ");
-                            const lines = [];
+                            const lines: string[] = [];
                             let line = "";
                             words.forEach((word: string) => {
                                 if ((line + word).length > 40) {
@@ -745,7 +746,7 @@ function StockCard({ stock }: { stock: StockData }) {
                             <Search className="w-24 h-24 text-[#F59E0B]" />
                         </div>
                         <h4 className="text-[#F59E0B] font-bold uppercase tracking-widest text-sm mb-6 flex items-center gap-2">
-                            <Crosshair className="w-4 h-4" /> The "Find" Strategy
+                            <Crosshair className="w-4 h-4" /> The &quot;Find&quot; Strategy
                         </h4>
 
                         <div className="space-y-6 relative z-10">

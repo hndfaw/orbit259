@@ -1,7 +1,7 @@
 'use client';
 
 import { motion, useMotionValue, useSpring, useTransform } from 'framer-motion';
-import { ReactNode, useState, useEffect } from 'react';
+import { ReactNode } from 'react';
 
 interface FeatureCardProps {
     title: string;
@@ -16,20 +16,19 @@ export default function FeatureCard({ title, description, icon }: FeatureCardPro
     const mouseXSpring = useSpring(x, { stiffness: 500, damping: 100 });
     const mouseYSpring = useSpring(y, { stiffness: 500, damping: 100 });
 
-    const [isTouch, setIsTouch] = useState(false);
-
-    useEffect(() => {
-        setIsTouch(window.matchMedia('(hover: none)').matches);
-    }, []);
-
     // Always call useTransform (hooks must not be conditional)
     const backgroundTransform = useTransform(
         [mouseXSpring, mouseYSpring],
-        ([latestX, latestY]: any[]) => `radial-gradient(600px circle at ${latestX + 150}px ${latestY + 150}px, rgba(99, 102, 241, 0.3), transparent 40%)`
+        ([latestX, latestY]) => {
+            const xPosition = Number(latestX);
+            const yPosition = Number(latestY);
+
+            return `radial-gradient(600px circle at ${xPosition + 150}px ${yPosition + 150}px, rgba(99, 102, 241, 0.3), transparent 40%)`;
+        }
     );
 
     function onMouseMove({ currentTarget, clientX, clientY }: React.MouseEvent) {
-        if (isTouch) return;
+        if (window.matchMedia('(hover: none)').matches) return;
         const { left, top, width, height } = currentTarget.getBoundingClientRect();
         x.set(clientX - left - width / 2);
         y.set(clientY - top - height / 2);
@@ -46,8 +45,8 @@ export default function FeatureCard({ title, description, icon }: FeatureCardPro
     return (
         <motion.div
             style={{
-                rotateX: isTouch ? 0 : rotateX,
-                rotateY: isTouch ? 0 : rotateY,
+                rotateX,
+                rotateY,
                 transformStyle: "preserve-3d"
             }}
             onMouseMove={onMouseMove}
@@ -56,11 +55,9 @@ export default function FeatureCard({ title, description, icon }: FeatureCardPro
         >
             {/* Spotlight Glow */}
             <motion.div
-                className={`absolute -inset-px rounded-2xl transition-opacity duration-500 pointer-events-none ${isTouch ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'}`}
+                className="absolute -inset-px rounded-2xl transition-opacity duration-500 pointer-events-none opacity-0 group-hover:opacity-100"
                 style={{
-                    background: isTouch
-                        ? "radial-gradient(600px circle at 50% 50%, rgba(99, 102, 241, 0.15), transparent 40%)"
-                        : backgroundTransform
+                    background: backgroundTransform
                 }}
             />
 
