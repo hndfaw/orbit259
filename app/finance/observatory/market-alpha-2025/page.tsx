@@ -25,10 +25,8 @@ import {
     Search,
     ArrowUpRight,
     Calendar,
-    ArrowLeft,
 } from "lucide-react";
-import Link from "next/link";
-import MagneticButton from "@/components/ui/MagneticButton";
+import { SiteFooter, SiteHeader } from "@/components/Website/MarketingShell";
 
 // Register ChartJS components
 ChartJS.register(
@@ -484,19 +482,10 @@ export default function MarketAlphaReport() {
         <div
             className={`${inter.className} min-h-screen bg-[#0F172A] text-[#E2E8F0] selection:bg-[#3B82F6] selection:text-white`}
         >
-            {/* Header / Back Button */}
-            <div className="max-w-7xl mx-auto px-6 pt-10 relative z-50">
-                <Link href="/finance/observatory" className="inline-block mb-8">
-                    <MagneticButton className="bg-white/5 border-white/10 hover:bg-white/10 px-6 py-3">
-                        <span className="flex items-center gap-2 text-sm text-white">
-                            <ArrowLeft className="w-4 h-4" /> Back to Observatory
-                        </span>
-                    </MagneticButton>
-                </Link>
-            </div>
+            <SiteHeader />
 
             {/* Main Content */}
-            <main className="max-w-7xl mx-auto px-6 pb-24 space-y-24">
+            <main className="max-w-7xl mx-auto px-6 py-24 space-y-24">
                 {/* Executive Summary & Intro */}
                 <section className="space-y-12 animate-fade-in-up">
                     <div className="text-center max-w-4xl mx-auto space-y-6">
@@ -575,9 +564,7 @@ export default function MarketAlphaReport() {
                 </div>
             </main>
 
-            <footer className="text-center py-12 text-slate-600 text-sm border-t border-slate-800">
-                <p>&copy; 2025 Orbit259 Analytics. Educational Retrospective.</p>
-            </footer>
+            <SiteFooter />
 
             <style jsx global>{`
         @keyframes fadeInUp {

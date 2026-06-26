@@ -1,93 +1,79 @@
-"use client";
-
-import React from "react";
 import Link from "next/link";
-import { Inter } from "next/font/google";
-import { ArrowRight, TrendingUp, Crosshair, ArrowLeft } from "lucide-react";
-import MagneticButton from "@/components/ui/MagneticButton";
+import { ArrowRight } from "lucide-react";
+import {
+    CTASection,
+    MarketingPage,
+    NumberBadge,
+    SectionHeader,
+} from "@/components/Website/MarketingShell";
 
-const inter = Inter({ subsets: ["latin"] });
+const branches = [
+    {
+        number: "01",
+        label: "Research",
+        title: "Observatory",
+        description: "Research and retrospective deep dives on market structure, signal detection, and alpha generation.",
+        href: "/finance/observatory",
+    },
+    {
+        number: "02",
+        label: "Live tools",
+        title: "Mission Control",
+        description: "Operational tools for planning, watching, and reviewing the trading day with a repeatable playbook.",
+        href: "/finance/mission-control",
+    },
+];
 
 export default function FinanceLandingPage() {
-    const currentYear = new Date().getFullYear();
-
     return (
-        <div
-            className={`${inter.className} min-h-screen bg-[#0F172A] text-[#E2E8F0] selection:bg-[#3B82F6] selection:text-white`}
-        >
-            {/* Header / Back Button */}
-            <div className="max-w-7xl mx-auto px-6 pt-10">
-                <Link href="/" className="inline-block mb-8">
-                    <MagneticButton className="bg-white/5 border-white/10 hover:bg-white/10 px-6 py-3">
-                        <span className="flex items-center gap-2 text-sm text-white">
-                            <ArrowLeft className="w-4 h-4" /> Back to Orbit
-                        </span>
-                    </MagneticButton>
-                </Link>
-            </div>
-
-            {/* Main Content */}
-            <main className="max-w-7xl mx-auto px-6 pb-24">
-                <div className="max-w-3xl mb-16">
-                    <h2 className="text-4xl font-black text-white leading-tight mb-4">Finance</h2>
-                    <p className="text-lg text-slate-400">
-                        Choose a branch for research, retrospectives, and live trading workflows.
+        <MarketingPage>
+            <section className="bg-[#0B1B31]">
+                <div className="mx-auto max-w-7xl px-6 py-24 lg:px-8 lg:py-36">
+                    <div className="inline-flex rounded-lg bg-[#153763] px-7 py-4 text-2xl font-bold text-[#86B7FF]">
+                        Finance
+                    </div>
+                    <h1 className="mt-16 max-w-6xl text-6xl font-black leading-[1.05] tracking-tight text-white md:text-8xl">
+                        Research and operating tools for sharper market decisions.
+                    </h1>
+                    <p className="mt-12 max-w-5xl text-3xl leading-relaxed text-[#AFC0D8]">
+                        Choose a branch for retrospectives, signal studies, and live trading workflows.
                     </p>
                 </div>
+            </section>
 
-                {/* Grid of Branches */}
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-                    <Link
-                        href="/finance/observatory"
-                        className="group block relative bg-[#1E293B] border border-slate-700/50 rounded-2xl overflow-hidden hover:border-[#3B82F6]/50 transition-all duration-300 hover:shadow-2xl hover:shadow-[#3B82F6]/10 hover:-translate-y-1"
-                    >
-                        <div className="h-48 bg-gradient-to-br from-[#0B1120] to-[#1e3a8a] relative p-6 flex flex-col justify-end">
-                            <div className="absolute top-4 right-4 bg-[#F59E0B] text-[#0B1120] text-[10px] font-bold px-2 py-1 rounded uppercase tracking-wider">
-                                Research
-                            </div>
-                            <TrendingUp className="w-12 h-12 text-[#3B82F6] opacity-20 absolute top-6 left-6" />
-                        </div>
-                        <div className="p-8">
-                            <h3 className="text-xl font-bold text-white mb-2 group-hover:text-[#3B82F6] transition-colors">
-                                Observatory
-                            </h3>
-                            <p className="text-slate-400 text-sm mb-6 line-clamp-2">
-                                Research & retrospective deep dives.
-                            </p>
-                            <div className="flex items-center text-[#3B82F6] text-sm font-bold uppercase tracking-wide gap-2">
-                                Explore Branch <ArrowRight className="w-4 h-4" />
-                            </div>
-                        </div>
-                    </Link>
+            <section className="border-y border-[#E7EDF6] bg-[#F5F8FC]">
+                <div className="mx-auto max-w-7xl px-6 py-24 lg:px-8 lg:py-32">
+                    <SectionHeader
+                        title="Finance branches"
+                        description="A focused workspace for research, planning, and live market operations."
+                    />
 
-                    <Link
-                        href="/finance/mission-control"
-                        className="group block relative bg-[#1E293B] border border-slate-700/50 rounded-2xl overflow-hidden hover:border-[#3B82F6]/50 transition-all duration-300 hover:shadow-2xl hover:shadow-[#3B82F6]/10 hover:-translate-y-1"
-                    >
-                        <div className="h-48 bg-gradient-to-br from-[#0B1120] to-[#1e3a8a] relative p-6 flex flex-col justify-end">
-                            <div className="absolute top-4 right-4 bg-[#10B981] text-[#0B1120] text-[10px] font-bold px-2 py-1 rounded uppercase tracking-wider">
-                                Live Tools
-                            </div>
-                            <Crosshair className="w-12 h-12 text-[#3B82F6] opacity-20 absolute top-6 left-6" />
-                        </div>
-                        <div className="p-8">
-                            <h3 className="text-xl font-bold text-white mb-2 group-hover:text-[#3B82F6] transition-colors">
-                                Mission Control
-                            </h3>
-                            <p className="text-slate-400 text-sm mb-6 line-clamp-2">
-                                Live trading tools & playbook.
-                            </p>
-                            <div className="flex items-center text-[#3B82F6] text-sm font-bold uppercase tracking-wide gap-2">
-                                Explore Branch <ArrowRight className="w-4 h-4" />
-                            </div>
-                        </div>
-                    </Link>
+                    <div className="grid gap-8 md:grid-cols-2">
+                        {branches.map((branch) => (
+                            <Link
+                                key={branch.href}
+                                href={branch.href}
+                                className="group rounded-3xl border border-[#DDE6F1] bg-white p-12 shadow-sm transition-colors hover:border-[#1F73E8]"
+                            >
+                                <div className="flex items-start justify-between gap-6">
+                                    <NumberBadge>{branch.number}</NumberBadge>
+                                    <span className="rounded-full bg-[#E8F1FF] px-5 py-3 text-sm font-black uppercase tracking-[0.18em] text-[#1F73E8]">
+                                        {branch.label}
+                                    </span>
+                                </div>
+                                <h2 className="mt-16 text-5xl font-black tracking-tight text-[#0A1830]">{branch.title}</h2>
+                                <p className="mt-8 max-w-2xl text-2xl leading-relaxed text-[#46536B]">{branch.description}</p>
+                                <div className="mt-12 inline-flex items-center gap-3 text-2xl font-black text-[#1F73E8]">
+                                    Explore branch
+                                    <ArrowRight className="h-6 w-6 transition-transform group-hover:translate-x-1" />
+                                </div>
+                            </Link>
+                        ))}
+                    </div>
                 </div>
-            </main>
+            </section>
 
-            <footer className="text-center py-12 text-slate-600 text-sm border-t border-slate-800">
-                <p>&copy; {currentYear} Orbit259 Analytics. Use of this site is educational.</p>
-            </footer>
-        </div>
+            <CTASection />
+        </MarketingPage>
     );
 }
