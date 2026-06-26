@@ -13,8 +13,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Orbit259 | AI Solutions",
-  description: "Gravitational Intelligence for the Modern Era.",
+  title: "Orbit259 | Applied AI Agents",
+  description: "Custom AI agents that accelerate your team's work.",
 };
 
 export default function RootLayout({
@@ -23,9 +23,9 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="dark">
+    <html lang="en">
       <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased bg-[#030305] text-white`}
+        className={`${geistSans.variable} ${geistMono.variable} bg-white text-[#0A1830] antialiased`}
       >
         {children}
       </body>

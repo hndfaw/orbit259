@@ -1,10 +1,10 @@
 @import "tailwindcss";
 
 :root {
-  --background: #030305;
-  --foreground: #ededed;
-  --accent-glow: #6366f1;
-  --accent-secondary: #a855f7;
+  --background: #ffffff;
+  --foreground: #0a1830;
+  --accent-glow: #1f73e8;
+  --accent-secondary: #86b7ff;
 }
 
 @theme inline {
@@ -21,7 +21,6 @@ body {
   color: var(--foreground);
   font-family: var(--font-sans), sans-serif;
   overflow-x: hidden;
-  user-select: none;
 }
 
 ::selection {
@@ -35,16 +34,16 @@ body {
 }
 
 ::-webkit-scrollbar-track {
-  background: var(--background);
+  background: #f5f8fc;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #333;
+  background: #c9d5e6;
   border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #555;
+  background: #9aa8bd;
 }
 
 /* Utilities */
