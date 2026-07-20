@@ -85,7 +85,7 @@ export function CTASection() {
                         Tell us where your team spends its time. We&apos;ll show you what&apos;s worth automating.
                     </p>
                     <Link
-                        href="mailto:hello@orbit259.com"
+                        href="mailto:hello@orbit259.ai"
                         className="mt-14 inline-flex rounded-xl bg-white px-12 py-7 text-2xl font-bold text-[#0A1830] transition-colors hover:bg-[#E8F1FF]"
                     >
                         Book a consultation

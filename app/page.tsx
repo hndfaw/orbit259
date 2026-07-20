@@ -89,7 +89,7 @@ export default function Home() {
 
                     <div className="mt-16 flex flex-col gap-6 sm:flex-row">
                         <Link
-                            href="mailto:hello@orbit259.com"
+                            href="mailto:hello@orbit259.ai"
                             className="rounded-xl bg-[#1F73E8] px-12 py-7 text-center text-2xl font-bold text-white transition-colors hover:bg-[#155FCC]"
                         >
                             Book a consultation
