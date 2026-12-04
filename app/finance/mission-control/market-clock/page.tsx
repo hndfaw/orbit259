@@ -7,7 +7,7 @@ export default function MarketClockPage() {
         <div
             className={`${marketClockBodyFont.className} min-h-screen bg-[#0F172A] text-[#E2E8F0] selection:bg-[#3B82F6] selection:text-white`}
         >
-            <SiteHeader />
+            <SiteHeader paperSurface />
             <main className="max-w-7xl mx-auto px-6 py-24">
                 <MarketClockClient />
             </main>

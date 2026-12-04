@@ -17,7 +17,6 @@ import {
 } from "chart.js";
 import { Line } from "react-chartjs-2";
 import "chartjs-adapter-date-fns";
-import { Inter } from "next/font/google";
 import {
     BookOpen,
     Crosshair,
@@ -40,9 +39,6 @@ ChartJS.register(
     TimeScale,
     Filler
 );
-
-// Font configuration
-const inter = Inter({ subsets: ["latin"] });
 
 // Types
 interface PriceEvent {
@@ -480,9 +476,9 @@ const stocks: StockData[] = [
 export default function MarketAlphaReport() {
     return (
         <div
-            className={`${inter.className} min-h-screen bg-[#0F172A] text-[#E2E8F0] selection:bg-[#3B82F6] selection:text-white`}
+            className="report-site min-h-screen bg-[#0F172A] text-[#E2E8F0] selection:bg-[#3B82F6] selection:text-white"
         >
-            <SiteHeader />
+            <SiteHeader paperSurface />
 
             {/* Main Content */}
             <main className="max-w-7xl mx-auto px-6 py-24 space-y-24">
