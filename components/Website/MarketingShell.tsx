@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
@@ -9,8 +10,9 @@ const navItems = [
 
 export function BrandLogo() {
     return (
-        <Link href="/" className="inline-flex items-baseline text-3xl font-black tracking-tight text-[#0A1830]">
-            Orbit<span className="text-[#1F73E8]">259</span>
+        <Link href="/" className="inline-flex items-center gap-2.5 text-3xl font-black tracking-tight text-[#0A1830]">
+            <Image src="/orbit259-mark.svg" alt="" width={38} height={38} sizes="38px" className="shrink-0" />
+            <span>Orbit<span className="text-[#1F73E8]">259</span></span>
         </Link>
     );
 }
